@@ -5,41 +5,37 @@
 //   /list  200 [{ start, duration, url }] | 404 "no recording segments found" | 400 unknown path / bad date
 //   /get   200 video/mp4, chunked, Accept-Ranges: none | 404 unless a recording contains `start`
 import http from 'node:http';
-import { pathToFileURL } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { listen, shutdown } from './serverLifecycle.js';
+import { toMicros } from './rfc3339.js';
+import * as Status from './httpStatus.js';
 
-const RFC3339 = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?(Z|[+-]\d{2}:\d{2})$/;
+const LOOPBACK = '127.0.0.1';
+const ANY_FREE_PORT = 0;
+const LIST_ENDPOINT = '/list';
+const GET_ENDPOINT = '/get';
+const MICROS_PER_SECOND = 1_000_000;
+const JSON_CONTENT_TYPE = 'application/json; charset=utf-8';
 const GO_TIME_LAYOUT = '2006-01-02T15:04:05Z07:00';
+const BASIC_AUTH_CHALLENGE = 'Basic realm="mediamtx"';
+const UNPARSABLE = Symbol('unparsable range bound');
 
-/** Parses an RFC 3339 timestamp into integer microseconds since the epoch, or null when invalid. */
-export function toMicros(text) {
-    const match = RFC3339.exec(text ?? '');
-    if (!match) return null;
-    const [, wholeSeconds, fraction = '', zone] = match;
-    const millis = Date.parse(`${wholeSeconds}${zone}`);
-    if (Number.isNaN(millis)) return null;
-    return BigInt(millis) * 1000n + BigInt(fraction.padEnd(6, '0').slice(0, 6));
-}
+// Written in two chunks and without a Content-Length, so Node streams it chunked, like MediaMTX does.
+const CLIP_FIRST_CHUNK = Buffer.from('mock-mp4-stream-');
+const CLIP_LAST_CHUNK = Buffer.from('end');
 
-function toRecording({ start, duration }) {
-    const from = toMicros(start);
-    if (from === null || !Number.isFinite(duration) || duration < 0) {
-        throw new TypeError(`Invalid recording: ${JSON.stringify({ start, duration })}`);
-    }
-    return { start, duration, from, to: from + BigInt(Math.round(duration * 1e6)) };
-}
-
-export function createMockMediamtx({ host = '127.0.0.1', port = 0 } = {}) {
+export function createMockMediamtx({ host = LOOPBACK, port = ANY_FREE_PORT } = {}) {
     const recordings = new Map(); // path name -> recordings, oldest first
     const failures = new Map(); // path name -> forced error response
     const hanging = new Set(); // path names that never answer
     const requests = []; // everything the server was asked, for assertions
-    let latency = () => 0;
+    let millisecondsToDelay = () => 0;
+    let baseUrl = null;
 
     const server = http.createServer((request, response) => {
-        handle(request, response).catch(() => {
-            if (!response.headersSent) jsonError(response, 500, 'internal error');
+        handle(request, response).catch((error) => {
+            console.error('Mock MediaMTX could not answer a request:', error);
+            if (!response.headersSent) jsonError(response, Status.INTERNAL_SERVER_ERROR, 'internal error');
         });
     });
 
@@ -47,78 +43,63 @@ export function createMockMediamtx({ host = '127.0.0.1', port = 0 } = {}) {
         const url = new URL(request.url, 'http://mock');
         allowCors(request, response);
         if (request.method === 'OPTIONS') return preflight(request, response);
-
-        const endpoint = url.pathname;
-        if (endpoint !== '/list' && endpoint !== '/get') return jsonError(response, 404, 'not found');
+        if (url.pathname !== LIST_ENDPOINT && url.pathname !== GET_ENDPOINT) {
+            return jsonError(response, Status.NOT_FOUND, 'not found');
+        }
 
         const query = Object.fromEntries(url.searchParams);
-        const entry = logRequest(endpoint, query);
+        const entry = describeRequest(url.pathname, query);
+        requests.push(entry);
         if (hanging.has(query.path)) return;
 
-        const wait = latency(entry);
+        const wait = millisecondsToDelay(entry);
         if (wait > 0) await sleep(wait);
 
         if (failures.has(query.path)) return respondWithFailure(response, failures.get(query.path));
-        return endpoint === '/list' ? list(request, response, query) : stream(response, query);
-    }
-
-    function logRequest(endpoint, query) {
-        const kind = endpoint === '/get' ? 'stream' : query.start && query.start === query.end ? 'probe' : 'query';
-        const entry = {
-            endpoint,
-            kind,
-            path: query.path ?? null,
-            start: query.start ?? null,
-            end: query.end ?? null,
-            duration: query.duration ?? null,
-            format: query.format ?? null,
-        };
-        requests.push(entry);
-        return entry;
+        return url.pathname === LIST_ENDPOINT ? list(request, response, query) : stream(response, query);
     }
 
     function list(request, response, query) {
         const spans = recordings.get(query.path);
-        if (!spans) return jsonError(response, 400, `path '${query.path}' is not configured`);
+        if (!spans) return unknownPath(response, query.path);
 
         const from = parseBound(query.start);
         const to = parseBound(query.end);
-        if (from === INVALID) return jsonError(response, 400, invalidDate('start', query.start));
-        if (to === INVALID) return jsonError(response, 400, invalidDate('end', query.end));
+        if (from === UNPARSABLE) return invalidDate(response, 'start', query.start);
+        if (to === UNPARSABLE) return invalidDate(response, 'end', query.end);
 
-        const inRange = spans.filter((span) => (to === null || span.from < to) && (from === null || span.to > from));
-        if (inRange.length === 0) return jsonError(response, 404, 'no recording segments found');
+        const inRange = spans.filter((span) => overlaps(span, from, to));
+        if (inRange.length === 0) return noRecordings(response);
 
-        const items = inRange.map(({ start, duration }) => ({
-            start,
-            duration,
-            url: `http://${request.headers.host}/get?duration=${duration}&path=${encodeURIComponent(query.path)}&start=${encodeURIComponent(start)}`,
-        }));
-        response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        const items = inRange.map((span) => toListItem(span, request.headers.host, query.path));
+        response.writeHead(Status.OK, { 'Content-Type': JSON_CONTENT_TYPE });
         response.end(JSON.stringify(items));
     }
 
     function stream(response, query) {
         const spans = recordings.get(query.path);
-        if (!spans) return jsonError(response, 400, `path '${query.path}' is not configured`);
+        if (!spans) return unknownPath(response, query.path);
 
         const from = toMicros(query.start);
-        if (from === null) return jsonError(response, 400, invalidDate('start', query.start));
-        if (!spans.some((span) => span.from <= from && from < span.to)) {
-            return jsonError(response, 404, 'no recording segments found');
-        }
+        if (from === null) return invalidDate(response, 'start', query.start);
+        if (!spans.some((span) => contains(span, from))) return noRecordings(response);
 
-        // Two writes with no Content-Length: Node sends this chunked, like MediaMTX does.
-        response.writeHead(200, { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'none' });
-        response.write(Buffer.from('mock-mp4-stream-'));
-        response.end(Buffer.from('end'));
+        response.writeHead(Status.OK, { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'none' });
+        response.write(CLIP_FIRST_CHUNK);
+        response.end(CLIP_LAST_CHUNK);
     }
 
-    server.on('connection', (socket) => socket.setNoDelay(true));
-
     return {
-        start: () => listen(server, { host, port }),
+        async start() {
+            const listening = await listen(server, { host, port });
+            baseUrl = listening.url;
+            return listening;
+        },
         close: () => shutdown(server),
+        /** Where the server can be reached; null until start() has resolved. */
+        get url() {
+            return baseUrl;
+        },
         requests,
 
         /** Replaces the recordings of a path (and thereby configures the path). */
@@ -133,32 +114,70 @@ export function createMockMediamtx({ host = '127.0.0.1', port = 0 } = {}) {
         hang(name) {
             hanging.add(name);
         },
-        /** Delays answers by the number of milliseconds the function returns for each request. */
-        delay(fn) {
-            latency = fn;
+        /** Delays answers by the number of milliseconds the function returns for each logged request. */
+        delay(millisecondsFor) {
+            millisecondsToDelay = millisecondsFor;
         },
         /** The data queries the UI made (latency probes excluded). */
-        listQueries: () => requests.filter((r) => r.endpoint === '/list' && r.kind === 'query'),
+        listQueries: () => requests.filter((entry) => entry.endpoint === LIST_ENDPOINT && entry.kind === 'query'),
         /** Forgets configured paths, forced failures, delays and the request log. */
         reset() {
             recordings.clear();
             failures.clear();
             hanging.clear();
-            latency = () => 0;
+            millisecondsToDelay = () => 0;
             requests.length = 0;
         },
     };
 }
 
-const INVALID = Symbol('invalid date');
-
-/** Optional range bound: null when absent, INVALID when present but not RFC 3339. */
-function parseBound(text) {
-    if (text === undefined || text === '') return null;
-    return toMicros(text) ?? INVALID;
+function toRecording({ start, duration }) {
+    const from = toMicros(start);
+    const isValid = from !== null && Number.isFinite(duration) && duration >= 0;
+    if (!isValid) throw new TypeError(`Invalid recording: ${JSON.stringify({ start, duration })}`);
+    return { start, duration, from, to: from + BigInt(Math.round(duration * MICROS_PER_SECOND)) };
 }
 
-const invalidDate = (name, value) => `invalid ${name}: parsing time "${value}" as "${GO_TIME_LAYOUT}": cannot parse "${value}" as "2006"`;
+function toListItem({ start, duration }, serverHost, pathName) {
+    const url = `http://${serverHost}${GET_ENDPOINT}?duration=${duration}&path=${encodeURIComponent(pathName)}&start=${encodeURIComponent(start)}`;
+    return { start, duration, url };
+}
+
+/** Optional range bound: null when absent, UNPARSABLE when present but not RFC 3339. */
+function parseBound(text) {
+    if (text === undefined || text === '') return null;
+    return toMicros(text) ?? UNPARSABLE;
+}
+
+function overlaps(span, rangeStart, rangeEnd) {
+    const startsBeforeRangeEnds = rangeEnd === null || span.from < rangeEnd;
+    const endsAfterRangeStarts = rangeStart === null || span.to > rangeStart;
+    return startsBeforeRangeEnds && endsAfterRangeStarts;
+}
+
+const contains = (span, instant) => span.from <= instant && instant < span.to;
+
+/** One entry of the request log: what was asked, and what the UI was doing by asking. */
+function describeRequest(endpoint, query) {
+    return {
+        endpoint,
+        kind: classifyRequest(endpoint, query),
+        path: query.path ?? null,
+        start: query.start ?? null,
+        end: query.end ?? null,
+        duration: query.duration ?? null,
+        format: query.format ?? null,
+    };
+}
+
+function classifyRequest(endpoint, query) {
+    if (endpoint === GET_ENDPOINT) return 'stream';
+    if (isLatencyProbe(query)) return 'probe';
+    return 'query';
+}
+
+/** The UI measures latency with an empty range: start and end are the same instant. */
+const isLatencyProbe = ({ start, end }) => Boolean(start) && start === end;
 
 function allowCors(request, response) {
     const origin = request.headers.origin;
@@ -168,7 +187,7 @@ function allowCors(request, response) {
 }
 
 function preflight(request, response) {
-    response.writeHead(204, {
+    response.writeHead(Status.NO_CONTENT, {
         'Access-Control-Allow-Methods': 'GET, OPTIONS',
         'Access-Control-Allow-Headers': request.headers['access-control-request-headers'] ?? 'Authorization, Content-Type',
     });
@@ -176,39 +195,19 @@ function preflight(request, response) {
 }
 
 function jsonError(response, status, error) {
-    response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+    response.writeHead(status, { 'Content-Type': JSON_CONTENT_TYPE });
     response.end(JSON.stringify({ status: 'error', error }));
 }
 
+const unknownPath = (response, name) => jsonError(response, Status.BAD_REQUEST, `path '${name}' is not configured`);
+const noRecordings = (response) => jsonError(response, Status.NOT_FOUND, 'no recording segments found');
+
+// An approximation of Go's time.Parse error: the wording after "cannot parse" depends on where the parser gave up.
+const invalidDate = (response, field, value) =>
+    jsonError(response, Status.BAD_REQUEST, `invalid ${field}: parsing time "${value}" as "${GO_TIME_LAYOUT}": cannot parse "${value}" as "2006"`);
+
 function respondWithFailure(response, { status, body, headers }) {
-    const challenge = status === 401 ? { 'WWW-Authenticate': 'Basic realm="mediamtx"' } : {};
-    response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...challenge, ...headers });
+    const challenge = status === Status.UNAUTHORIZED ? { 'WWW-Authenticate': BASIC_AUTH_CHALLENGE } : {};
+    response.writeHead(status, { 'Content-Type': JSON_CONTENT_TYPE, ...challenge, ...headers });
     response.end(JSON.stringify(body ?? { status: 'error', error: http.STATUS_CODES[status] ?? 'error' }));
-}
-
-// `npm run mock`: serve demo recordings for cam1 and cam2 so the UI can be explored without a camera.
-async function runDemo() {
-    const mock = createMockMediamtx({ host: '0.0.0.0', port: Number(process.env.PORT || 9996) });
-    const HOUR = 3_600_000;
-    const midnight = new Date();
-    midnight.setHours(0, 0, 0, 0);
-
-    for (const name of ['cam1', 'cam2']) {
-        const spans = [];
-        for (let daysAgo = 0; daysAgo < 3; daysAgo++) {
-            const dayStart = midnight.getTime() - daysAgo * 24 * HOUR;
-            for (const [hour, minutes] of [[8, 45], [12, 10], [19, 30]]) {
-                spans.push({ start: new Date(dayStart + hour * HOUR).toISOString(), duration: minutes * 60 });
-            }
-        }
-        mock.setRecordings(name, spans);
-    }
-
-    const { url } = await mock.start();
-    console.log(`Mock MediaMTX playback API at ${url}`);
-    console.log(`In the UI add a channel with host ${url} and stream path cam1 (or cam2).`);
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    await runDemo();
 }

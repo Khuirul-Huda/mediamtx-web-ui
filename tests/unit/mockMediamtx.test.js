@@ -24,6 +24,11 @@ beforeEach(() => {
 const get = (route, init) => fetch(`${base}${route}`, init);
 const errorBody = async (response) => (await response.json()).error;
 
+test('exposes the URL it listens on, so specs can point a channel at it', () => {
+    assert.match(mock.url, /^http:\/\/127\.0\.0\.1:\d+$/);
+    assert.equal(mock.url, base);
+});
+
 test('/list returns start, a numeric duration and a url, keeping microsecond timestamps verbatim', async () => {
     const response = await get('/list?path=cam1');
     assert.equal(response.status, 200);

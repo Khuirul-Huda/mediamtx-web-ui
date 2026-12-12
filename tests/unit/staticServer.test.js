@@ -79,13 +79,27 @@ test('refuses dotfiles without leaking their content', async () => {
 });
 
 test('never serves files from outside the root, however the dots are spelled', async () => {
-    // Most spellings are collapsed to "/outside.txt" by URL parsing (so: 404, nothing below the root
-    // has that name); "%2f" survives parsing and reaches the path check (so: 403). Either is safe.
-    for (const requestPath of ['/../outside.txt', '/%2e%2e/outside.txt', '/js/../../outside.txt', '/..%2foutside.txt']) {
-        const { status, body } = await rawRequest(requestPath);
-        assert.ok([403, 404].includes(status), `${requestPath} answered ${status}`);
-        assert.doesNotMatch(body, /outside the site root/, requestPath);
+    // URL parsing collapses most spellings to "/outside.txt", which does not exist below the root (404).
+    // "%2f" survives parsing and reaches the path check, which refuses it (403).
+    const expectedStatus = {
+        '/../outside.txt': 404,
+        '/%2e%2e/outside.txt': 404,
+        '/js/../../outside.txt': 404,
+        '/..%2foutside.txt': 403,
+    };
+    for (const [requestPath, status] of Object.entries(expectedStatus)) {
+        const response = await rawRequest(requestPath);
+        assert.equal(response.status, status, requestPath);
+        assert.doesNotMatch(response.body, /outside the site root/, requestPath);
     }
+});
+
+test('answers 404 for a path below a regular file', async () => {
+    assert.equal((await rawRequest('/index.html/extra')).status, 404);
+});
+
+test('answers 400 for a request target that is not a valid URL', async () => {
+    assert.equal((await rawRequest('//')).status, 400);
 });
 
 test('only answers GET and HEAD', async () => {

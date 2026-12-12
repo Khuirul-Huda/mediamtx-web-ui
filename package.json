@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "mock": "node dev/mockMediamtx.js",
+    "mock": "node dev/mockDemo.js",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node --test \"tests/unit/**/*.test.js\"",
     "test:e2e": "playwright test",

@@ -33,6 +33,18 @@ test('rejects sibling directories that share the root as a string prefix', () =>
     assert.equal(resolveStaticPath(root, '/../app-secret/x'), null);
 });
 
+test('maps files below a Windows root', () => {
+    assert.equal(resolveStaticPath('C:\\srv\\app', '/js/main.js', path.win32), 'C:\\srv\\app\\js\\main.js');
+});
+
+test('rejects backslash traversal, which Windows treats as a separator but URLs do not', () => {
+    // "foo\..\..\secret" is one URL path segment that does not start with a dot, so only the
+    // containment check can catch it once Windows resolves the backslashes.
+    for (const url of ['/foo%5C..%5C..%5Csecret', '/foo%5C..%5C..%5Capp-secret%5Cx']) {
+        assert.equal(resolveStaticPath('C:\\srv\\app', url, path.win32), null, url);
+    }
+});
+
 test('rejects NUL bytes and malformed percent-escapes without throwing', () => {
     assert.equal(resolveStaticPath(root, '/index.html%00.png'), null);
     assert.equal(resolveStaticPath(root, '/%E0%A4%A'), null);
