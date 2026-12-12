@@ -6,7 +6,7 @@ import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
 import channelStore from '../state/channels.js';
 import { buildStreamUrl } from '../core/mediamtxUrls.js';
-import { showToast } from '../utils/uiUtils.js';
+import { showToast } from '../components/toast.js';
 
 // What the player shows before anything is playing (the same texts index.html starts with)
 const IDLE_TITLE = 'Waiting for selection...';
@@ -63,6 +63,16 @@ export function resetPlayer() {
     DOM.videoUrlDisplay.classList.remove('privacy-blur');
     DOM.downloadBtn.classList.add(...DOWNLOAD_DISABLED_CLASSES);
     appState.setCurrentStreamUrl('');
+}
+
+// Put the address of the clip being played on the clipboard
+export function copyStreamUrl() {
+    const streamUrl = appState.currentStreamUrl;
+    if (!streamUrl) return;
+
+    navigator.clipboard.writeText(streamUrl).then(() => {
+        showToast('Copied', 'Stream URL copied to clipboard', 'info');
+    });
 }
 
 // Download current video

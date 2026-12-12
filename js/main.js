@@ -4,10 +4,10 @@
 
 import DOM from './config/domElements.js';
 import channelStore from './state/channels.js';
-import { updateStatusUI, startClock, copyLink } from './utils/uiUtils.js';
+import { showSelectedChannel, startClock } from './components/statusBar.js';
 import { renderChannels, measureAllLatencies, measureSelectedLatency } from './services/channelService.js';
 import { fetchRecordings } from './services/recordingService.js';
-import { triggerDownload } from './services/playerService.js';
+import { copyStreamUrl, triggerDownload } from './services/playerService.js';
 import { showDay, selectToday, initCalendar } from './components/calendarComponent.js';
 import { initChannelModal } from './components/channelModal.js';
 import { initMobileNav } from './components/mobileNav.js';
@@ -33,7 +33,7 @@ function initApp() {
     bindChannelStore();
 
     // Update UI
-    updateStatusUI();
+    showSelectedChannel();
     startClock();
     
     // The one request for the first day, made when everything it feeds is ready
@@ -50,7 +50,7 @@ function bindActions() {
     DOM.resetTodayBtn.addEventListener('click', selectToday);
     DOM.applyFilterBtn.addEventListener('click', fetchRecordings);
     DOM.refreshBtn.addEventListener('click', fetchRecordings);
-    DOM.copyUrlBtn.addEventListener('click', copyLink);
+    DOM.copyUrlBtn.addEventListener('click', copyStreamUrl);
     DOM.downloadBtn.addEventListener('click', triggerDownload);
 }
 
@@ -59,7 +59,7 @@ function bindActions() {
 function bindChannelStore() {
     channelStore.subscribe(({ connectionChanged }) => {
         renderChannels();
-        updateStatusUI();
+        showSelectedChannel();
         if (!connectionChanged) return;
 
         fetchRecordings();

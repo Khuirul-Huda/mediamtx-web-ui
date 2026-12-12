@@ -11,7 +11,8 @@ import { describeError } from '../core/errorMessages.js';
 import { parseRange } from '../core/dateRange.js';
 import { LatestOnly } from '../core/latestOnly.js';
 import { countOf } from '../core/plural.js';
-import { showToast, updateLastRefreshedTime } from '../utils/uiUtils.js';
+import { showToast } from '../components/toast.js';
+import { updateLastRefreshedTime } from '../components/statusBar.js';
 import { playVideo } from './playerService.js';
 
 const FETCH_FAILED_TOAST_TITLE = 'Could not load recordings';

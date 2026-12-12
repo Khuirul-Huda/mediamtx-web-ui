@@ -1,10 +1,8 @@
 import { test, expect } from './fixtures.js';
 import { channelRecord } from './support/channelRecord.js';
+import { hasClass } from './support/classNames.js';
 
 const CLIP = { start: '2026-06-15T08:15:30Z', duration: 60 };
-
-// A whole class name: `\b` would also match inside `fa-eye-slash` and `hover:text-brand-400`
-const hasClass = (name) => new RegExp(`(^|\\s)${name}(\\s|$)`);
 
 async function openWithOneChannel(app, mock) {
     mock.setRecordings('cam1', [CLIP]);

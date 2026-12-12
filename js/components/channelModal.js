@@ -11,7 +11,7 @@ import { html } from '../core/html.js';
 import { listRecordings } from '../core/mediamtxApi.js';
 import { countOf } from '../core/plural.js';
 import { describeError } from '../core/errorMessages.js';
-import { showToast } from '../utils/uiUtils.js';
+import { showToast } from './toast.js';
 
 const VALIDATION_TOAST_TITLE = 'Check the channel';
 const CONNECTION_FAILED_TOAST_TITLE = 'Connection test failed';

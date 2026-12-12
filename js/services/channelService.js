@@ -3,14 +3,16 @@
 // ============================================
 
 import DOM from '../config/domElements.js';
-import appState, { LATENCY_UNREACHABLE } from '../state/appState.js';
+import appState from '../state/appState.js';
 import channelStore from '../state/channels.js';
 import { ApiError } from '../core/apiError.js';
 import { html } from '../core/html.js';
 import { hostLabel } from '../core/channelValidation.js';
 import { LatestOnly } from '../core/latestOnly.js';
+import { LATENCY_UNREACHABLE, describeLatency } from '../core/latencyBadge.js';
+import { blurClassFor } from '../core/privacy.js';
 import { probeLatency } from '../core/mediamtxApi.js';
-import { showToast, getBlurClass, getLatencyBadgeClass, getLatencyText } from '../utils/uiUtils.js';
+import { showToast } from '../components/toast.js';
 import { openChannelModal } from '../components/channelModal.js';
 import { resetPlayer } from './playerService.js';
 
@@ -99,8 +101,8 @@ export function renderChannels() {
     channels.forEach(channel => {
         const isActive = channel.id === channelStore.currentId;
         const latency = appState.getChannelLatency(channel.id);
-        const latencyClass = latency !== null ? getLatencyBadgeClass(latency) : 'latency-unknown';
-        const latencyText = latency !== null ? getLatencyText(latency) : '...';
+        const badge = describeLatency(latency);
+        const blur = blurClassFor(appState.privacyMode);
         
         const el = document.createElement('div');
         el.className = `channel-item p-3 rounded-lg mb-2 ${isActive ? 'active' : ''}`;
@@ -114,12 +116,12 @@ export function renderChannels() {
                         <span class="text-sm font-medium ${isActive ? 'text-white' : 'text-gray-300'} truncate">
                             ${channel.name}
                         </span>
-                        <span class="latency-badge ${latencyClass}">
-                            ${latencyText}
+                        <span class="latency-badge ${badge.className}">
+                            ${badge.text}
                         </span>
                     </div>
                     <div class="text-[10px] text-gray-500 font-mono truncate pl-5">
-                        <span class="${getBlurClass()}">${channel.path}</span> @ <span class="${getBlurClass()}">${hostLabel(channel.host)}</span>
+                        <span class="${blur}">${channel.path}</span> @ <span class="${blur}">${hostLabel(channel.host)}</span>
                     </div>
                 </div>
                 <div class="flex gap-1 flex-shrink-0">
