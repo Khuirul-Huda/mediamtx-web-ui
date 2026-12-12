@@ -1,0 +1,73 @@
+# Changelog
+
+## 1.1.0 (not released yet)
+
+The first version after the single-file original. It fixes the bugs found in a review, adds tests for everything it
+touches, and splits the code into layers (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+
+### Fixed
+
+- **Channel names and paths are shown as text.** A name such as `<img src=x onerror=…>` ran script and one with a
+  `<` garbled the page. Names, paths and hosts are now escaped everywhere they are drawn.
+- **A server host typed without `http://`** (`192.168.1.5:9996`) was saved as typed, broke the next draw of the
+  list, and kept the app dead on every visit after. It now gets `http://`. Other schemes, addresses with a login
+  in them, and addresses with whitespace are refused with a reason, and the same rules apply to saved data. Test
+  Connection also no longer says "successful" for a host it never contacted.
+- **Damaged saved data no longer stops the app.** Text that is not valid JSON, a value that is not a list, and
+  channels without a usable id, name, host or path are set aside under `mmtx_channels_corrupt`, and the usable
+  channels are listed.
+- **A deleted channel no longer comes back.** The settings of the first version of the app were never removed
+  after they became a channel.
+- **The header, the clips and the player follow the selected channel.** Editing the selected channel left the old
+  name in the header and the old recordings on screen; deleting the last channel left its clips and their count;
+  deleting the selected channel left its clip in the player.
+- **The calendar's month buttons skipped months** from the 29th to the 31st: "next" on January 31 went to March,
+  and February could not be reached.
+- **Failures say what went wrong.** Every failed list showed "Check CORS settings or URL". A path the server does
+  not know, a server error, a refused login, and a host that is not MediaMTX now each have their own message, with
+  the server's own reason when it gave one. Only "cannot reach the server" still mentions CORS.
+- **An empty date field asks for the date** instead of reporting a connection failure, and nothing is requested.
+- **A slow answer no longer replaces a newer one.** Switching channel or day quickly could show the clips (or the
+  error) of the previous choice, or bring back the clips of a channel just deleted.
+- **The last minute of a range was left out.** The range `00:00 – 23:59` was sent as ending at `23:59:00`, so a
+  clip that started at `23:59:30` was never listed. The end is now the last instant of its minute
+  (`…T23:59:59.999Z` for a whole day).
+- **Latency badges.** They were measured one after another with no time limit, so one silent host held up all the
+  others. They are measured together and each gives up after 5 seconds (shown as `N/A`). A latency of 0 ms was
+  shown as "...".
+- **The page asked the server twice** for the first day when it opened on a saved channel. It asks once.
+- **"1 Clips" and "Found 1 recordings"** are now "1 Clip" and "Found 1 recording".
+- **The clip counter** is reset when a message replaces the list, instead of staying at its last value.
+
+### Changed
+
+- A list request gives up after 30 seconds instead of waiting for as long as the browser does.
+- Channel names must differ **ignoring case**, and the rule now also applies when a channel is edited. The toast
+  for a rejected channel is titled "Check the channel".
+- Failure toasts are "Could not load recordings" and "Connection test failed".
+- *Reset to Today* is a real button, so the keyboard reaches it.
+- `server.js` serves only this folder and only to `GET` and `HEAD`, refuses hidden files and `node_modules`, adds
+  no `Access-Control-Allow-Origin` header, and runs on Node (Bun is not tested).
+
+### Added
+
+- Unit tests (`node:test`) for the logic in `js/core/`, and browser tests (Playwright) against a mock MediaMTX.
+  `npm test` runs both; the browser tests need no internet.
+- `npm run mock`: a stand-in for MediaMTX's playback server with demo clips, to try the page without a camera.
+- A GitHub Actions workflow that runs the tests.
+- `docs/ARCHITECTURE.md`.
+
+### Removed
+
+- The hidden *Config* form in the sidebar and the code behind it, which could never run.
+- Inline `onclick` handlers and the functions they forced onto `window`.
+- The committed `.backup` files, a duplicated `@keyframes` block, and `js/utils/uiUtils.js` (split into modules
+  named for what they do).
+- `DEPENDENCY_GRAPH.md` and `js/README.md`, which described files that no longer exist, and the README's claim of
+  an "auto-refresh" that the page never had.
+
+### Known issues
+
+- Playback is not seekable (a limit of the server).
+- Editing a channel that is not selected does not measure its latency again.
+- Only Chromium is tested, and the tests cannot see how the page looks: Tailwind is replaced by a stub.
