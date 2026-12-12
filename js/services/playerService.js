@@ -5,6 +5,7 @@
 import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
 import channelStore from '../state/channels.js';
+import { buildStreamUrl } from '../core/mediamtxUrls.js';
 import { showToast } from '../utils/uiUtils.js';
 
 // What the player shows before anything is playing (the same texts index.html starts with)
@@ -20,12 +21,7 @@ export function playVideo(item) {
     
     DOM.playerPlaceholder.style.display = 'none';
     
-    let streamUrl = `${channel.host}/get?path=${encodeURIComponent(channel.path)}&start=${encodeURIComponent(item.start)}&duration=${item.duration}`;
-    
-    if (channel.useMp4) {
-        streamUrl += '&format=mp4';
-    }
-    
+    const streamUrl = buildStreamUrl(channel, item);
     appState.setCurrentStreamUrl(streamUrl);
     
     const recordingDate = new Date(item.start).toLocaleString();

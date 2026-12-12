@@ -6,8 +6,12 @@ import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
 import channelStore from '../state/channels.js';
 import { html } from '../core/html.js';
+import { listRecordings } from '../core/mediamtxApi.js';
+import { describeError } from '../core/errorMessages.js';
 import { showToast, updateLastRefreshedTime } from '../utils/uiUtils.js';
 import { playVideo } from './playerService.js';
+
+const FETCH_FAILED_TOAST_TITLE = 'Could not load recordings';
 
 function showClipCount(count) {
     DOM.itemCountBadge.innerText = `${count} Clips`;
@@ -34,38 +38,32 @@ export async function fetchRecordings() {
     DOM.playlistContainer.innerHTML = '<div class="h-full flex items-center justify-center"><div class="loader"></div></div>';
     
     try {
-        const startDate = new Date(DOM.filterStart.value).toISOString();
-        const endDate = new Date(DOM.filterEnd.value).toISOString();
-        
-        const url = `${channel.host}/list?path=${encodeURIComponent(channel.path)}&start=${encodeURIComponent(startDate)}&end=${encodeURIComponent(endDate)}`;
-        
-        const response = await fetch(url);
-        
-        if (response.status === 404) {
-            renderPlaylist([]);
-            updateLastRefreshedTime();
-            return;
-        }
-        
-        if (!response.ok) throw new Error('API Error');
-        
-        const data = await response.json();
-        renderPlaylist(data);
-        showToast('Sync Complete', `Found ${data ? data.length : 0} recordings`, 'success');
+        const range = { start: new Date(DOM.filterStart.value), end: new Date(DOM.filterEnd.value) };
+        const recordings = await listRecordings(channel, range);
+
+        renderPlaylist(recordings);
+        if (recordings.length > 0) showToast('Sync Complete', `Found ${recordings.length} recordings`, 'success');
         updateLastRefreshedTime();
-        
     } catch (error) {
         console.error(error);
-        DOM.playlistContainer.innerHTML = `
-            <div class="h-full flex flex-col items-center justify-center text-red-400 opacity-80 p-4 text-center">
-                <i class="fa-solid fa-wifi text-3xl mb-2"></i>
-                <p class="text-sm font-medium">Connection Failed</p>
-                <p class="text-xs opacity-60 mt-1">Check CORS settings or URL</p>
-            </div>
-        `;
-        showToast('Error', 'Failed to fetch recordings. Check console.', 'error');
+        const problem = describeError(error);
+        showProblem(problem);
+        showToast(FETCH_FAILED_TOAST_TITLE, problem.title, 'error');
         updateLastRefreshedTime();
     }
+}
+
+// Stand in for the clips with the reason there are none to list
+function showProblem({ title, hint }) {
+    // Or a privacy-mode re-render would list the clips of the last successful fetch again
+    appState.setCachedRecordings([]);
+    DOM.playlistContainer.innerHTML = html`
+        <div class="h-full flex flex-col items-center justify-center text-red-400 opacity-80 p-4 text-center">
+            <i class="fa-solid fa-wifi text-3xl mb-2"></i>
+            <p class="text-sm font-medium">${title}</p>
+            <p class="text-xs opacity-60 mt-1">${hint}</p>
+        </div>
+    `;
 }
 
 // Render playlist items

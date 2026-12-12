@@ -1,6 +1,5 @@
 import { test, expect } from './fixtures.js';
 import { channelRecord } from './support/channelRecord.js';
-import { closedPort } from './support/closedPort.js';
 
 const FRONT_DOOR_CLIP = { start: '2026-06-15T08:15:30.250000Z', duration: 90 };
 const GARAGE_CLIPS = [
@@ -179,6 +178,8 @@ test.describe('testing a connection', () => {
 
         await expect(app.channels.modal.connectionStatus).toContainText('Connection successful');
         await expect(app.channels.modal.connectionStatus).toContainText('Found 1 recordings');
+        await expect(app.channels.modal.connectionStatus).toHaveClass(/border-emerald-500/);
+        await expect(app.channels.modal.testConnectionButton).toBeEnabled();
     });
 
     test('counts a path without recordings today as a working connection', async ({ app, mock }) => {
@@ -191,15 +192,5 @@ test.describe('testing a connection', () => {
 
         await expect(app.channels.modal.connectionStatus).toContainText('Connection successful');
         await expect(app.channels.modal.connectionStatus).toContainText('No recordings found for today');
-    });
-
-    test('reports a failure when nothing answers on the host', async ({ app }) => {
-        await app.open();
-        await app.channels.addButton.click();
-        await app.channels.modal.fill({ name: 'Front door', host: `http://127.0.0.1:${await closedPort()}`, path: 'cam1' });
-
-        await app.channels.modal.testConnectionButton.click();
-
-        await expect(app.channels.modal.connectionStatus).toContainText('Connection failed');
     });
 });

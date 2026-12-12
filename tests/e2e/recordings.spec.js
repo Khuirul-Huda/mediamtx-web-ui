@@ -30,6 +30,25 @@ test.describe('the recordings list', () => {
         await expect(app.recordings.clipCount).toHaveText('0 Clips');
     });
 
+    test('announces how many clips were found', async ({ app, mock }) => {
+        mock.setRecordings('cam1', [MORNING, AFTERNOON]);
+
+        await app.open({ channels: [frontDoor(mock)] });
+
+        await expect(app.toastTitle).toHaveText('Sync Complete');
+        await expect(app.toastMessage).toHaveText('Found 2 recordings');
+    });
+
+    test('announces nothing for a day without clips, which the list already says', async ({ app, mock }) => {
+        mock.setRecordings('cam1', []);
+
+        await app.open({ channels: [frontDoor(mock)] });
+
+        // The list is drawn just before the announcement would be made
+        await expect(app.recordings.list).toContainText('Recording not found on selected date');
+        await expect(app.toastTitle).not.toHaveText('Sync Complete');
+    });
+
     test('is refreshed with the refresh button', async ({ app, mock }) => {
         mock.setRecordings('cam1', [MORNING]);
         await app.open({ channels: [frontDoor(mock)] });
