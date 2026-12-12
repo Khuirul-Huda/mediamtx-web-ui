@@ -13,6 +13,7 @@ export class RecordingsPanel {
         this.player = page.locator('#mainPlayer');
         this.playerPlaceholder = page.locator('#playerPlaceholder');
         this.downloadButton = page.locator('#downloadBtn');
+        this.copyUrlButton = page.locator('#copyUrlBtn');
     }
 
     /** The clip that starts at exactly this timestamp, wherever it is in the list. */

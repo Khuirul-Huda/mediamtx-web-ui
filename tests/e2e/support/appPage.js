@@ -21,6 +21,9 @@ export class AppPage {
         this.calendar = new CalendarPanel(page);
         this.headerStatus = page.locator('#currentConfigDisplay');
         this.privacyToggle = page.locator('#privacyToggle');
+        this.clock = page.locator('#clock');
+        this.toast = page.locator('#toast');
+        this.toastIcon = page.locator('#toastIcon');
         this.toastTitle = page.locator('#toastTitle');
         this.toastMessage = page.locator('#toastMessage');
     }

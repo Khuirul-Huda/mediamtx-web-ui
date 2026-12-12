@@ -48,6 +48,23 @@ test.describe('the latency badges', () => {
         await expect(app.channels.row('Front door')).not.toContainText('...');
     });
 
+    test('look good for an answer that took no time, and unknown while still waiting or silent', async ({ app, mock }) => {
+        mock.setRecordings('cam1', [CLIP]);
+        mock.hang('cam2');
+        await app.open({ channels: [frontDoor(mock), garage(mock)], pausedClock: true });
+        const badge = (name) => app.channels.row(name).locator('.latency-badge');
+
+        await expect(badge('Front door')).toHaveClass(/\blatency-good\b/);
+        await expect(badge('Garage')).toHaveClass(/\blatency-unknown\b/);
+        await expect(badge('Garage')).toHaveText('...');
+
+        await app.advanceClock(LONG_ENOUGH_MS);
+
+        await expect(badge('Garage')).toHaveClass(/\blatency-unknown\b/);
+        await expect(badge('Garage')).toHaveText('N/A');
+        await expect(badge('Front door')).toHaveClass(/\blatency-good\b/);
+    });
+
     test('keep the new measurement of an edited channel when the old one gives up later', async ({ app, mock }) => {
         mock.setRecordings('cam2', [CLIP]);
         mock.hang('cam1');
