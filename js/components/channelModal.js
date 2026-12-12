@@ -4,9 +4,12 @@
 
 import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
+import { validateChannelInput, validateConnectionInput } from '../core/channelValidation.js';
 import { showToast, updateStatusUI } from '../utils/uiUtils.js';
 import { renderChannels } from '../services/channelService.js';
 import { fetchRecordings } from '../services/recordingService.js';
+
+const VALIDATION_TOAST_TITLE = 'Check the channel';
 
 // Open channel modal
 export function openChannelModal(channelId = null) {
@@ -47,14 +50,14 @@ export function closeChannelModal() {
 
 // Test connection to MediaMTX server
 export async function testConnection() {
-    const host = DOM.modalHost.value.trim();
-    const path = DOM.modalPath.value.trim();
-    
-    if (!host || !path) {
-        showToast('Validation Error', 'Please fill in all required fields', 'error');
+    const checked = validateConnectionInput({ host: DOM.modalHost.value, path: DOM.modalPath.value });
+    if (checked.error) {
+        showToast(VALIDATION_TOAST_TITLE, checked.error, 'error');
         return;
     }
-    
+
+    const { host, path } = checked.values;
+
     DOM.connectionStatus.classList.remove('hidden');
     DOM.connectionStatus.className = 'p-3 rounded-lg border border-blue-500/20 bg-blue-500/10';
     DOM.connectionStatusText.innerHTML = '<div class="loader-small inline-block mr-2"></div>Testing connection...';
@@ -69,8 +72,7 @@ export async function testConnection() {
         const end = new Date(now);
         end.setHours(23, 59, 59, 999);
         
-        const cleanHost = host.endsWith('/') ? host.slice(0, -1) : host;
-        const url = `${cleanHost}/list?path=${encodeURIComponent(path)}&start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`;
+        const url = `${host}/list?path=${encodeURIComponent(path)}&start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`;
         
         const response = await fetch(url);
         const latency = Math.round(performance.now() - startTime);
@@ -102,16 +104,20 @@ export async function testConnection() {
 export function saveChannel(e) {
     e.preventDefault();
     
-    const name = DOM.modalChannelName.value.trim();
-    const host = DOM.modalHost.value.trim().replace(/\/$/, '');
-    const path = DOM.modalPath.value.trim();
-    const useMp4 = DOM.modalFormatToggle.checked;
-    
-    if (!name || !host || !path) {
-        showToast('Validation Error', 'All fields are required', 'error');
+    const otherChannels = appState.channels.filter(ch => ch.id !== appState.editingChannelId);
+    const checked = validateChannelInput({
+        name: DOM.modalChannelName.value,
+        host: DOM.modalHost.value,
+        path: DOM.modalPath.value
+    }, otherChannels);
+    if (checked.error) {
+        showToast(VALIDATION_TOAST_TITLE, checked.error, 'error');
         return;
     }
-    
+
+    const { name, host, path } = checked.values;
+    const useMp4 = DOM.modalFormatToggle.checked;
+
     if (appState.editingChannelId) {
         // Update existing channel
         appState.updateChannel(appState.editingChannelId, {
@@ -122,12 +128,6 @@ export function saveChannel(e) {
         });
         showToast('Channel Updated', `${name} has been updated`, 'success');
     } else {
-        // Check duplicate name
-        if (appState.channels.some(ch => ch.name === name)) {
-            showToast('Duplicate Name', 'A channel with this name already exists', 'error');
-            return;
-        }
-        
         // Create new channel
         const newChannel = {
             id: Date.now().toString(),

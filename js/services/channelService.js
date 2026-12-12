@@ -5,6 +5,7 @@
 import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
 import { html } from '../core/html.js';
+import { hostLabel } from '../core/channelValidation.js';
 import { showToast, getBlurClass, getLatencyBadgeClass, getLatencyText, updateStatusUI } from '../utils/uiUtils.js';
 
 // Measure latency for a channel
@@ -116,7 +117,7 @@ export function renderChannels() {
                         </span>
                     </div>
                     <div class="text-[10px] text-gray-500 font-mono truncate pl-5">
-                        <span class="${getBlurClass()}">${channel.path}</span> @ <span class="${getBlurClass()}">${new URL(channel.host).hostname}</span>
+                        <span class="${getBlurClass()}">${channel.path}</span> @ <span class="${getBlurClass()}">${hostLabel(channel.host)}</span>
                     </div>
                 </div>
                 <div class="flex gap-1 flex-shrink-0">

@@ -40,7 +40,8 @@ test.describe('adding a channel', () => {
 
         await app.channels.add({ name: 'Front door', host: mock.url, path: 'cam2' });
 
-        await expect(app.toastTitle).toHaveText('Duplicate Name');
+        await expect(app.toastTitle).toHaveText('Check the channel');
+        await expect(app.toastMessage).toContainText('already exists');
         await expect(app.channels.modal.root).toBeVisible();
         await expect(app.channels.rows).toHaveCount(1);
     });
@@ -84,6 +85,39 @@ test.describe('editing a channel', () => {
 
         await expect(app.channels.row('Workshop')).toBeVisible();
         await expect(app.channels.row('Garage')).toHaveCount(0);
+    });
+
+    test('is refused when it is renamed to the name another channel has, in any letter case', async ({ app, mock }) => {
+        await app.open({
+            channels: [
+                channelRecord({ id: '1', name: 'Front door', host: mock.url, path: 'cam1' }),
+                channelRecord({ id: '2', name: 'Garage', host: mock.url, path: 'cam2' }),
+            ],
+        });
+
+        await app.channels.edit('Garage');
+        await app.channels.modal.name.fill('front DOOR');
+        await app.channels.modal.saveButton.click();
+
+        await expect(app.toastMessage).toContainText('already exists');
+        await expect(app.channels.modal.root).toBeVisible();
+        await expect(app.channels.row('Garage')).toBeVisible();
+    });
+
+    test('may keep its own name while another field changes', async ({ app, mock }) => {
+        await app.open({
+            channels: [
+                channelRecord({ id: '1', name: 'Front door', host: mock.url, path: 'cam1' }),
+                channelRecord({ id: '2', name: 'Garage', host: mock.url, path: 'cam2' }),
+            ],
+        });
+
+        await app.channels.edit('Garage');
+        await app.channels.modal.path.fill('cam2-sub');
+        await app.channels.modal.saveButton.click();
+
+        await expect(app.channels.modal.root).toBeHidden();
+        await expect(app.channels.row('Garage')).toContainText('cam2-sub @');
     });
 });
 
