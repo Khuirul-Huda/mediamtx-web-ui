@@ -7,7 +7,9 @@ import appState from '../state/appState.js';
 import channelStore from '../state/channels.js';
 import { html } from '../core/html.js';
 import { hostLabel } from '../core/channelValidation.js';
-import { showToast, getBlurClass, getLatencyBadgeClass, getLatencyText, updateStatusUI } from '../utils/uiUtils.js';
+import { showToast, getBlurClass, getLatencyBadgeClass, getLatencyText } from '../utils/uiUtils.js';
+import { openChannelModal } from '../components/channelModal.js';
+import { resetPlayer } from './playerService.js';
 
 // Measure latency for a channel
 export async function measureLatency(channelId) {
@@ -38,45 +40,29 @@ export async function measureAllLatencies() {
     renderChannels(); // Re-render to show latencies
 }
 
-// Select a channel
-export async function selectChannel(channelId) {
-    channelStore.select(channelId);
+// Measure latency for the selected channel
+export async function measureSelectedLatency() {
+    const channelId = channelStore.currentId;
+    if (channelId === null) return;
 
-    if (channelStore.currentId !== channelId) return;
-    
-    renderChannels();
-    updateStatusUI();
-    
-    // Measure latency for the selected channel
     await measureLatency(channelId);
-    renderChannels(); // Re-render to show updated latency
-    
-    // Import fetchRecordings dynamically to avoid circular dependency
-    const { fetchRecordings } = await import('./recordingService.js');
-    fetchRecordings();
+    renderChannels(); // Re-render to show the updated latency
 }
 
-// Delete a channel
-export async function deleteChannel(channelId) {
+// Delete a channel, after the user confirms
+export function deleteChannel(channelId) {
     const channel = channelStore.channels.find(ch => ch.id === channelId);
     if (!channel) return;
 
-    const channelName = channel.name;
+    if (!confirm(`Delete channel "${channel.name}"?\n\nThis action cannot be undone.`)) return;
 
-    if (!confirm(`Delete channel "${channelName}"?\n\nThis action cannot be undone.`)) return;
-
+    // Its clip must not keep playing once the channel it belongs to is gone
+    const wasSelected = channelStore.currentId === channelId;
     channelStore.remove(channelId);
     appState.clearChannelLatency(channelId);
+    if (wasSelected) resetPlayer();
 
-    updateStatusUI();
-
-    if (channelStore.current) {
-        const { fetchRecordings } = await import('./recordingService.js');
-        fetchRecordings();
-    }
-    
-    renderChannels();
-    showToast('Channel Deleted', `${channelName} has been removed`, 'info');
+    showToast('Channel Deleted', `${channel.name} has been removed`, 'info');
 }
 
 // Render channels list
@@ -137,14 +123,13 @@ export function renderChannels() {
         // Click to select channel
         const selectArea = el.querySelector('[data-channel-id]');
         selectArea.addEventListener('click', () => {
-            if (!isActive) selectChannel(channel.id);
+            channelStore.select(channel.id);
         });
-        
-        // Edit button - import modal function dynamically
+
+        // Edit button
         const editBtn = el.querySelector('.edit-channel-btn');
-        editBtn.addEventListener('click', async (e) => {
+        editBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            const { openChannelModal } = await import('../components/channelModal.js');
             openChannelModal(channel.id);
         });
         

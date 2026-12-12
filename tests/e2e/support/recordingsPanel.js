@@ -10,6 +10,9 @@ export class RecordingsPanel {
         this.duration = page.locator('#videoDuration');
         this.streamUrl = page.locator('#videoUrlDisplay');
         this.refreshButton = page.getByTitle('Refresh');
+        this.player = page.locator('#mainPlayer');
+        this.playerPlaceholder = page.locator('#playerPlaceholder');
+        this.downloadButton = page.locator('#downloadBtn');
     }
 
     /** The clip that starts at exactly this timestamp, wherever it is in the list. */

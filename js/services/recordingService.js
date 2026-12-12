@@ -9,11 +9,18 @@ import { html } from '../core/html.js';
 import { showToast, updateLastRefreshedTime } from '../utils/uiUtils.js';
 import { playVideo } from './playerService.js';
 
+function showClipCount(count) {
+    DOM.itemCountBadge.innerText = `${count} Clips`;
+}
+
 // Fetch recordings from MediaMTX server
 export async function fetchRecordings() {
     const channel = channelStore.current;
 
     if (!channel || !channel.host || !channel.path) {
+        // Forget the last channel's clips, or a privacy-mode re-render would list them again
+        appState.setCachedRecordings([]);
+        showClipCount(0);
         DOM.playlistContainer.innerHTML = `
             <div class="h-full flex flex-col items-center justify-center text-gray-500 opacity-60 text-center px-4">
                 <i class="fa-solid fa-tower-broadcast text-3xl mb-2"></i>
@@ -74,12 +81,12 @@ export function renderPlaylist(items) {
                 <p class="text-sm">Recording not found on selected date<br/><span class="font-mono text-xs">${selectedDateStr}</span></p>
             </div>
         `;
-        DOM.itemCountBadge.innerText = '0 Clips';
+        showClipCount(0);
         return;
     }
-    
+
     items.sort((a, b) => new Date(b.start) - new Date(a.start));
-    DOM.itemCountBadge.innerText = `${items.length} Clips`;
+    showClipCount(items.length);
     
     items.forEach((item, index) => {
         const el = document.createElement('div');

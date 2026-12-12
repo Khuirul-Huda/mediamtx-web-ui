@@ -6,9 +6,7 @@ import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
 import channelStore from '../state/channels.js';
 import { validateChannelInput, validateConnectionInput } from '../core/channelValidation.js';
-import { showToast, updateStatusUI } from '../utils/uiUtils.js';
-import { renderChannels } from '../services/channelService.js';
-import { fetchRecordings } from '../services/recordingService.js';
+import { showToast } from '../utils/uiUtils.js';
 
 const VALIDATION_TOAST_TITLE = 'Check the channel';
 
@@ -126,24 +124,9 @@ export function saveChannel(e) {
     } else {
         channelStore.add({ name, host, path, useMp4 });
         showToast('Channel Added', `${name} has been created`, 'success');
-
-        // The store selects the first channel; load its recordings
-        if (channelStore.channels.length === 1) {
-            // Import selectChannel dynamically to avoid circular dependency
-            import('../services/channelService.js').then(({ selectChannel }) => {
-                selectChannel(channelStore.currentId);
-            });
-        }
     }
 
-    renderChannels();
     closeChannelModal();
-
-    // If we edited the current channel, refresh recordings
-    if (appState.editingChannelId === channelStore.currentId) {
-        updateStatusUI();
-        fetchRecordings();
-    }
 }
 
 // Initialize modal event listeners

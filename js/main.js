@@ -5,7 +5,7 @@
 import DOM from './config/domElements.js';
 import channelStore from './state/channels.js';
 import { updateStatusUI, startClock, copyLink } from './utils/uiUtils.js';
-import { renderChannels, measureAllLatencies } from './services/channelService.js';
+import { renderChannels, measureAllLatencies, measureSelectedLatency } from './services/channelService.js';
 import { fetchRecordings } from './services/recordingService.js';
 import { triggerDownload } from './services/playerService.js';
 import { setToday, renderCalendar, initCalendar } from './components/calendarComponent.js';
@@ -33,7 +33,8 @@ function initApp() {
     initMobileNav();
     initPrivacyMode();
     bindActions();
-    
+    bindChannelStore();
+
     // Update UI
     updateStatusUI();
     startClock();
@@ -54,6 +55,19 @@ function bindActions() {
     DOM.refreshBtn.addEventListener('click', fetchRecordings);
     DOM.copyUrlBtn.addEventListener('click', copyLink);
     DOM.downloadBtn.addEventListener('click', triggerDownload);
+}
+
+// What a change of the saved channels means for the screen: the list and the header follow every
+// change, and a different connection also needs its own recordings and latency
+function bindChannelStore() {
+    channelStore.subscribe(({ connectionChanged }) => {
+        renderChannels();
+        updateStatusUI();
+        if (!connectionChanged) return;
+
+        fetchRecordings();
+        measureSelectedLatency();
+    });
 }
 
 // Wait for DOM to be ready

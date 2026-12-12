@@ -7,6 +7,12 @@ import appState from '../state/appState.js';
 import channelStore from '../state/channels.js';
 import { showToast } from '../utils/uiUtils.js';
 
+// What the player shows before anything is playing (the same texts index.html starts with)
+const IDLE_TITLE = 'Waiting for selection...';
+const IDLE_DURATION = '00s';
+const IDLE_STREAM_URL = '--';
+const DOWNLOAD_DISABLED_CLASSES = ['pointer-events-none', 'opacity-50', 'grayscale'];
+
 // Play a video recording
 export function playVideo(item) {
     const channel = channelStore.current;
@@ -34,17 +40,33 @@ export function playVideo(item) {
     }
     DOM.videoUrlDisplay.innerText = streamUrl;
     
-    DOM.downloadBtn.classList.remove('pointer-events-none', 'opacity-50', 'grayscale');
-    
+    DOM.downloadBtn.classList.remove(...DOWNLOAD_DISABLED_CLASSES);
+
     DOM.mainPlayer.src = streamUrl;
     DOM.mainPlayer.play().catch(console.warn);
-    
+
     if (window.innerWidth < 1024) {
         window.scrollTo({
             top: 0,
             behavior: 'smooth'
         });
     }
+}
+
+// Stop the clip and return to the state the page starts in: nothing is loaded, so nothing can be
+// copied or downloaded
+export function resetPlayer() {
+    DOM.mainPlayer.pause();
+    DOM.mainPlayer.removeAttribute('src');
+    DOM.mainPlayer.load();
+
+    DOM.playerPlaceholder.style.display = '';
+    DOM.videoTitle.innerText = IDLE_TITLE;
+    DOM.videoDuration.innerText = IDLE_DURATION;
+    DOM.videoUrlDisplay.innerText = IDLE_STREAM_URL;
+    DOM.videoUrlDisplay.classList.remove('privacy-blur');
+    DOM.downloadBtn.classList.add(...DOWNLOAD_DISABLED_CLASSES);
+    appState.setCurrentStreamUrl('');
 }
 
 // Download current video
