@@ -45,7 +45,7 @@ test.describe('the server host of a channel', () => {
 
         await app.channels.modal.testConnectionButton.click();
 
-        await expect(app.channels.modal.connectionStatus).toContainText('Found 1 recordings');
+        await expect(app.channels.modal.connectionStatus).toHaveText(/Found 1 recording\s*$/);
     });
 
     test('is checked before a connection test, which names what is missing', async ({ app }) => {

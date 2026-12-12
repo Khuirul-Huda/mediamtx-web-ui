@@ -10,6 +10,7 @@ import { listRecordings } from '../core/mediamtxApi.js';
 import { describeError } from '../core/errorMessages.js';
 import { parseRange } from '../core/dateRange.js';
 import { LatestOnly } from '../core/latestOnly.js';
+import { countOf } from '../core/plural.js';
 import { showToast, updateLastRefreshedTime } from '../utils/uiUtils.js';
 import { playVideo } from './playerService.js';
 
@@ -22,7 +23,7 @@ const RANGE_PROBLEM_HINT = 'The list needs both a start and an end.';
 const latestFetch = new LatestOnly();
 
 function showClipCount(count) {
-    DOM.itemCountBadge.innerText = `${count} Clips`;
+    DOM.itemCountBadge.innerText = countOf(count, 'Clip');
 }
 
 // Fetch recordings from MediaMTX server
@@ -59,7 +60,7 @@ export async function fetchRecordings() {
 
         const recordings = outcome.value;
         renderPlaylist(recordings);
-        if (recordings.length > 0) showToast('Sync Complete', `Found ${recordings.length} recordings`, 'success');
+        if (recordings.length > 0) showToast('Sync Complete', `Found ${countOf(recordings.length, 'recording')}`, 'success');
         updateLastRefreshedTime();
     } catch (error) {
         console.error(error);

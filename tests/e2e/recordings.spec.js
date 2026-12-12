@@ -20,6 +20,14 @@ test.describe('the recordings list', () => {
         await expect(app.recordings.clipCount).toHaveText('2 Clips');
     });
 
+    test('counts a single clip in the singular', async ({ app, mock }) => {
+        mock.setRecordings('cam1', [MORNING]);
+
+        await app.open({ channels: [frontDoor(mock)] });
+
+        await expect(app.recordings.clipCount).toHaveText('1 Clip');
+    });
+
     test('says nothing was recorded when the day has no clips', async ({ app, mock }) => {
         mock.setRecordings('cam1', []);
 
@@ -37,6 +45,14 @@ test.describe('the recordings list', () => {
 
         await expect(app.toastTitle).toHaveText('Sync Complete');
         await expect(app.toastMessage).toHaveText('Found 2 recordings');
+    });
+
+    test('announces a single clip in the singular', async ({ app, mock }) => {
+        mock.setRecordings('cam1', [MORNING]);
+
+        await app.open({ channels: [frontDoor(mock)] });
+
+        await expect(app.toastMessage).toHaveText('Found 1 recording');
     });
 
     test('announces nothing for a day without clips, which the list already says', async ({ app, mock }) => {

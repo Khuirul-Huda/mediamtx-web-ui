@@ -177,7 +177,7 @@ test.describe('testing a connection', () => {
         await app.channels.modal.testConnectionButton.click();
 
         await expect(app.channels.modal.connectionStatus).toContainText('Connection successful');
-        await expect(app.channels.modal.connectionStatus).toContainText('Found 1 recordings');
+        await expect(app.channels.modal.connectionStatus).toHaveText(/Found 1 recording\s*$/);
         await expect(app.channels.modal.connectionStatus).toHaveClass(/border-emerald-500/);
         await expect(app.channels.modal.testConnectionButton).toBeEnabled();
     });

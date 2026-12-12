@@ -115,6 +115,6 @@ test.describe('the last minute of a range', () => {
 
         await app.channels.modal.testConnectionButton.click();
 
-        await expect(app.channels.modal.connectionStatus).toContainText('Found 1 recordings');
+        await expect(app.channels.modal.connectionStatus).toHaveText(/Found 1 recording\s*$/);
     });
 });

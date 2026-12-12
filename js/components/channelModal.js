@@ -9,6 +9,7 @@ import { validateChannelInput, validateConnectionInput } from '../core/channelVa
 import { dayBounds } from '../core/dateRange.js';
 import { html } from '../core/html.js';
 import { listRecordings } from '../core/mediamtxApi.js';
+import { countOf } from '../core/plural.js';
 import { describeError } from '../core/errorMessages.js';
 import { showToast } from '../utils/uiUtils.js';
 
@@ -81,7 +82,7 @@ export async function testConnection() {
         const recordings = await listRecordings(checked.values, dayBounds(new Date()));
         const latency = Math.round(performance.now() - startTime);
 
-        const found = recordings.length === 0 ? 'No recordings found for today' : `Found ${recordings.length} recordings`;
+        const found = recordings.length === 0 ? 'No recordings found for today' : `Found ${countOf(recordings.length, 'recording')}`;
         showConnectionStatus(
             CONNECTION_STATUS_STYLES.success,
             `<i class="fa-solid fa-check text-emerald-400 mr-2"></i>Connection successful! (${latency}ms) - ${found}`,
