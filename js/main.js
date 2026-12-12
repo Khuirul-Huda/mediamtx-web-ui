@@ -8,7 +8,7 @@ import { updateStatusUI, startClock, copyLink } from './utils/uiUtils.js';
 import { renderChannels, measureAllLatencies, measureSelectedLatency } from './services/channelService.js';
 import { fetchRecordings } from './services/recordingService.js';
 import { triggerDownload } from './services/playerService.js';
-import { setToday, renderCalendar, initCalendar } from './components/calendarComponent.js';
+import { showDay, selectToday, initCalendar } from './components/calendarComponent.js';
 import { initChannelModal } from './components/channelModal.js';
 import { initMobileNav } from './components/mobileNav.js';
 import { initPrivacyMode } from './components/privacyComponent.js';
@@ -21,11 +21,8 @@ function initApp() {
     // Measure latencies for all channels
     measureAllLatencies();
     
-    // Set today's date
-    setToday();
-    
-    // Initialize calendar
-    renderCalendar();
+    // Show today; the recordings are asked for once, at the end
+    showDay(new Date());
     initCalendar();
     
     // Initialize components
@@ -39,7 +36,7 @@ function initApp() {
     updateStatusUI();
     startClock();
     
-    // Auto-fetch recordings if channel is configured
+    // The one request for the first day, made when everything it feeds is ready
     if (channelStore.current) {
         fetchRecordings();
     }
@@ -50,7 +47,7 @@ function initApp() {
 
 // Connect the buttons that no component owns to what they trigger
 function bindActions() {
-    DOM.resetTodayBtn.addEventListener('click', setToday);
+    DOM.resetTodayBtn.addEventListener('click', selectToday);
     DOM.applyFilterBtn.addEventListener('click', fetchRecordings);
     DOM.refreshBtn.addEventListener('click', fetchRecordings);
     DOM.copyUrlBtn.addEventListener('click', copyLink);

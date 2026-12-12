@@ -15,16 +15,25 @@ export function setFilterDates({ start, end }) {
     DOM.filterEnd.value = toInputValue(end);
 }
 
-// Set today's date
-export function setToday() {
-    const now = new Date();
-    setFilterDates(dayBounds(now));
-    appState.selectedDate = now;
+// Show a day as the selected one, with its whole span in the date fields. Asks for nothing:
+// the page uses this alone at startup, where it loads the recordings once everything is ready.
+export function showDay(date) {
+    appState.selectedDate = date;
+    setFilterDates(dayBounds(date));
     renderCalendar();
+}
+
+// What a person means by picking a day: show it and list its recordings
+export function selectDay(date) {
+    showDay(date);
 
     if (channelStore.current) {
         fetchRecordings();
     }
+}
+
+export function selectToday() {
+    selectDay(new Date());
 }
 
 // Render calendar
@@ -70,15 +79,7 @@ export function renderCalendar() {
             el.classList.add('active');
         }
         
-        el.onclick = () => {
-            appState.selectedDate = new Date(year, month, day);
-            setFilterDates(dayBounds(appState.selectedDate));
-            renderCalendar();
-
-            if (channelStore.current) {
-                fetchRecordings();
-            }
-        };
+        el.onclick = () => selectDay(new Date(year, month, day));
         
         DOM.calendarGrid.appendChild(el);
     }
