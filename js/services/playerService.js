@@ -36,7 +36,6 @@ export function playVideo(item) {
     DOM.downloadBtn.classList.remove('pointer-events-none', 'opacity-50', 'grayscale');
     
     DOM.mainPlayer.src = streamUrl;
-    DOM.mainPlayer.type = channel.useMp4 ? 'video/mp4' : 'video/mp4';
     DOM.mainPlayer.play().catch(console.warn);
     
     if (window.innerWidth < 1024) {
