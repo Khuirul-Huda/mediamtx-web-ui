@@ -100,6 +100,7 @@ export function renderChannels() {
         
         const el = document.createElement('div');
         el.className = `channel-item p-3 rounded-lg mb-2 ${isActive ? 'active' : ''}`;
+        el.dataset.testid = 'channel';
         
         el.innerHTML = `
             <div class="flex items-start justify-between gap-2">

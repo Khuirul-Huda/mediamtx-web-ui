@@ -1,4 +1,7 @@
-// A page object for the app: opens it in a known state and names the regions the specs look at.
+// A page object for the app: opens it in a known state and groups what the specs look at by region.
+import { CalendarPanel } from './calendarPanel.js';
+import { ChannelsPanel } from './channelsPanel.js';
+import { RecordingsPanel } from './recordingsPanel.js';
 
 // Specs run at a fixed instant, so "today" and every formatted time are the same on every machine.
 export const DEFAULT_NOW = '2026-06-15T10:30:00Z';
@@ -12,9 +15,13 @@ const STORAGE_KEYS = {
 export class AppPage {
     constructor(page) {
         this.page = page;
-        this.channelList = page.locator('#channelsContainer');
-        this.playlist = page.locator('#playlistContainer');
+        this.channels = new ChannelsPanel(page);
+        this.recordings = new RecordingsPanel(page);
+        this.calendar = new CalendarPanel(page);
         this.headerStatus = page.locator('#currentConfigDisplay');
+        this.privacyToggle = page.locator('#privacyToggle');
+        this.toastTitle = page.locator('#toastTitle');
+        this.toastMessage = page.locator('#toastMessage');
     }
 
     /**
@@ -36,6 +43,16 @@ export class AppPage {
 
     waitUntilReady() {
         return this.page.locator(READY).waitFor({ state: 'attached' });
+    }
+
+    /** The app asks with window.confirm(); answer the next one "OK". */
+    confirmNextDialog() {
+        this.page.once('dialog', (dialog) => dialog.accept());
+    }
+
+    /** The app asks with window.confirm(); answer the next one "Cancel". */
+    dismissNextDialog() {
+        this.page.once('dialog', (dialog) => dialog.dismiss());
     }
 }
 

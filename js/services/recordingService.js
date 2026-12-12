@@ -105,6 +105,8 @@ export function renderPlaylist(items) {
         el.style.animationDelay = `${delay}s`;
         
         el.className = 'glass-card p-3 rounded-xl cursor-pointer opacity-0 animate-fade-in group relative overflow-hidden';
+        el.dataset.testid = 'recording';
+        el.dataset.start = item.start;
         
         el.innerHTML = `
             <div class="flex items-center gap-3 relative z-10">
