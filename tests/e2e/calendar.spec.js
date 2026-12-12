@@ -65,7 +65,7 @@ test.describe('the manual range', () => {
         await app.calendar.day(10).click();
         await expect(app.recordings.clips.first()).toHaveAttribute('data-start', TENTH_CLIP.start);
 
-        await app.calendar.resetToTodayControl.click();
+        await app.calendar.resetToTodayButton.click();
 
         await expect(app.calendar.rangeStart).toHaveValue('2026-06-15T00:00');
         await expect(app.recordings.clips.first()).toHaveAttribute('data-start', TODAY_CLIP.start);

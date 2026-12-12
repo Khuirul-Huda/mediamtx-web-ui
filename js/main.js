@@ -2,6 +2,7 @@
 // MediaMTX Web Playlist - Main Entry Point
 // ============================================
 
+import DOM from './config/domElements.js';
 import appState from './state/appState.js';
 import { updateStatusUI, startClock, copyLink } from './utils/uiUtils.js';
 import { renderChannels, measureAllLatencies } from './services/channelService.js';
@@ -31,6 +32,7 @@ function initApp() {
     initChannelModal();
     initMobileNav();
     initPrivacyMode();
+    bindActions();
     
     // Update UI
     updateStatusUI();
@@ -45,11 +47,14 @@ function initApp() {
     document.documentElement.dataset.appReady = 'true';
 }
 
+// Connect the buttons that no component owns to what they trigger
+function bindActions() {
+    DOM.resetTodayBtn.addEventListener('click', setToday);
+    DOM.applyFilterBtn.addEventListener('click', fetchRecordings);
+    DOM.refreshBtn.addEventListener('click', fetchRecordings);
+    DOM.copyUrlBtn.addEventListener('click', copyLink);
+    DOM.downloadBtn.addEventListener('click', triggerDownload);
+}
+
 // Wait for DOM to be ready
 window.addEventListener('DOMContentLoaded', initApp);
-
-// Expose functions to global scope for HTML onclick handlers
-window.setToday = setToday;
-window.fetchRecordings = fetchRecordings;
-window.copyLink = copyLink;
-window.triggerDownload = triggerDownload;

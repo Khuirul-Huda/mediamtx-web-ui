@@ -8,7 +8,7 @@ export class CalendarPanel {
         this.rangeStart = page.locator('#filterStart');
         this.rangeEnd = page.locator('#filterEnd');
         this.applyFilterButton = page.getByRole('button', { name: 'Apply Filter' });
-        this.resetToTodayControl = page.getByText('Reset to Today');
+        this.resetToTodayButton = page.getByRole('button', { name: 'Reset to Today' });
     }
 
     day(dayOfMonth) {
