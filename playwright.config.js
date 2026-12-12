@@ -14,6 +14,9 @@ export default defineConfig({
         locale: 'en-US',
         timezoneId: 'UTC',
         trace: 'off',
+        // Everything runs on localhost, so a wait that lasts this long means something is wrong.
+        actionTimeout: 5_000,
+        navigationTimeout: 10_000,
     },
     projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 });

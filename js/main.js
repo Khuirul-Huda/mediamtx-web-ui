@@ -44,6 +44,9 @@ function initApp() {
     if (appState.currentChannel && appState.currentChannel.host && appState.currentChannel.path) {
         fetchRecordings();
     }
+
+    // Every listener is attached: lets the end-to-end tests wait for this instead of guessing.
+    document.documentElement.dataset.appReady = 'true';
 }
 
 // Legacy settings form handlers
