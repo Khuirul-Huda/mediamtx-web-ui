@@ -9,6 +9,7 @@ import { html } from '../core/html.js';
 import { listRecordings } from '../core/mediamtxApi.js';
 import { describeError } from '../core/errorMessages.js';
 import { parseRange } from '../core/dateRange.js';
+import { LatestOnly } from '../core/latestOnly.js';
 import { showToast, updateLastRefreshedTime } from '../utils/uiUtils.js';
 import { playVideo } from './playerService.js';
 
@@ -16,6 +17,9 @@ const FETCH_FAILED_TOAST_TITLE = 'Could not load recordings';
 const SERVER_PROBLEM_ICON = 'fa-solid fa-wifi';
 const RANGE_PROBLEM_ICON = 'fa-regular fa-calendar-xmark';
 const RANGE_PROBLEM_HINT = 'The list needs both a start and an end.';
+
+// Only the newest request may change the list: an older answer that arrives late is dropped
+const latestFetch = new LatestOnly();
 
 function showClipCount(count) {
     DOM.itemCountBadge.innerText = `${count} Clips`;
@@ -26,6 +30,7 @@ export async function fetchRecordings() {
     const channel = channelStore.current;
 
     if (!channel || !channel.host || !channel.path) {
+        latestFetch.cancel();
         // Forget the last channel's clips, or a privacy-mode re-render would list them again
         appState.setCachedRecordings([]);
         showClipCount(0);
@@ -41,6 +46,7 @@ export async function fetchRecordings() {
     
     const range = parseRange({ start: DOM.filterStart.value, end: DOM.filterEnd.value });
     if (range.error) {
+        latestFetch.cancel();
         showProblem({ icon: RANGE_PROBLEM_ICON, title: range.error, hint: RANGE_PROBLEM_HINT });
         return;
     }
@@ -48,8 +54,10 @@ export async function fetchRecordings() {
     DOM.playlistContainer.innerHTML = '<div class="h-full flex items-center justify-center"><div class="loader"></div></div>';
 
     try {
-        const recordings = await listRecordings(channel, range.values);
+        const outcome = await latestFetch.run((signal) => listRecordings(channel, range.values, { signal }));
+        if (outcome.stale) return;
 
+        const recordings = outcome.value;
         renderPlaylist(recordings);
         if (recordings.length > 0) showToast('Sync Complete', `Found ${recordings.length} recordings`, 'success');
         updateLastRefreshedTime();
