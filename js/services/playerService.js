@@ -4,11 +4,12 @@
 
 import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
+import channelStore from '../state/channels.js';
 import { showToast } from '../utils/uiUtils.js';
 
 // Play a video recording
 export function playVideo(item) {
-    const channel = appState.currentChannel;
+    const channel = channelStore.current;
     if (!channel) return;
     
     DOM.playerPlaceholder.style.display = 'none';

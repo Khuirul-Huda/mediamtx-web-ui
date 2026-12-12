@@ -48,10 +48,13 @@ test.describe('the server host of a channel', () => {
         await expect(app.toastMessage).toContainText('path');
     });
 
-    test('does not stop the app from starting when a saved one has no scheme', async ({ app }) => {
-        await app.open({ channels: [channelRecord({ id: '1', name: 'Old entry', host: '192.168.1.5:9996' })] });
+    test('is repaired in a saved channel, which is then listed and loads its recordings', async ({ app, mock }) => {
+        mock.setRecordings('cam1', [CLIP]);
 
-        await expect(app.channels.row('Old entry')).toContainText('cam1 @ 192.168.1.5');
+        await app.open({ channels: [channelRecord({ id: '1', name: 'Old entry', host: withoutScheme(mock.url) })] });
+
+        await expect(app.channels.row('Old entry')).toContainText('cam1 @ 127.0.0.1');
         await expect(app.headerStatus).toContainText('Old entry');
+        await expect(app.recordings.clips).toHaveCount(1);
     });
 });

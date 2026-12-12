@@ -4,6 +4,7 @@
 
 import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
+import channelStore from '../state/channels.js';
 import { validateChannelInput, validateConnectionInput } from '../core/channelValidation.js';
 import { showToast, updateStatusUI } from '../utils/uiUtils.js';
 import { renderChannels } from '../services/channelService.js';
@@ -17,7 +18,7 @@ export function openChannelModal(channelId = null) {
     
     if (channelId) {
         // Edit mode
-        const channel = appState.channels.find(ch => ch.id === channelId);
+        const channel = channelStore.channels.find(ch => ch.id === channelId);
         if (!channel) return;
         
         DOM.modalTitle.textContent = 'Edit Channel';
@@ -104,7 +105,7 @@ export async function testConnection() {
 export function saveChannel(e) {
     e.preventDefault();
     
-    const otherChannels = appState.channels.filter(ch => ch.id !== appState.editingChannelId);
+    const otherChannels = channelStore.channels.filter(ch => ch.id !== appState.editingChannelId);
     const checked = validateChannelInput({
         name: DOM.modalChannelName.value,
         host: DOM.modalHost.value,
@@ -120,40 +121,26 @@ export function saveChannel(e) {
 
     if (appState.editingChannelId) {
         // Update existing channel
-        appState.updateChannel(appState.editingChannelId, {
-            name: name,
-            host: host,
-            path: path,
-            useMp4: useMp4
-        });
+        channelStore.update(appState.editingChannelId, { name, host, path, useMp4 });
         showToast('Channel Updated', `${name} has been updated`, 'success');
     } else {
-        // Create new channel
-        const newChannel = {
-            id: Date.now().toString(),
-            name: name,
-            host: host,
-            path: path,
-            useMp4: useMp4
-        };
-        
-        appState.addChannel(newChannel);
+        channelStore.add({ name, host, path, useMp4 });
         showToast('Channel Added', `${name} has been created`, 'success');
-        
-        // Auto-select if it's the first channel
-        if (appState.channels.length === 1) {
+
+        // The store selects the first channel; load its recordings
+        if (channelStore.channels.length === 1) {
             // Import selectChannel dynamically to avoid circular dependency
             import('../services/channelService.js').then(({ selectChannel }) => {
-                selectChannel(newChannel.id);
+                selectChannel(channelStore.currentId);
             });
         }
     }
-    
+
     renderChannels();
     closeChannelModal();
-    
+
     // If we edited the current channel, refresh recordings
-    if (appState.editingChannelId === appState.currentChannelId) {
+    if (appState.editingChannelId === channelStore.currentId) {
         updateStatusUI();
         fetchRecordings();
     }

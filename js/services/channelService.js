@@ -4,15 +4,16 @@
 
 import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
+import channelStore from '../state/channels.js';
 import { html } from '../core/html.js';
 import { hostLabel } from '../core/channelValidation.js';
 import { showToast, getBlurClass, getLatencyBadgeClass, getLatencyText, updateStatusUI } from '../utils/uiUtils.js';
 
 // Measure latency for a channel
 export async function measureLatency(channelId) {
-    const channel = appState.channels.find(ch => ch.id === channelId);
+    const channel = channelStore.channels.find(ch => ch.id === channelId);
     if (!channel) return null;
-    
+
     const startTime = performance.now();
     
     try {
@@ -31,7 +32,7 @@ export async function measureLatency(channelId) {
 
 // Measure latency for all channels
 export async function measureAllLatencies() {
-    for (const channel of appState.channels) {
+    for (const channel of channelStore.channels) {
         await measureLatency(channel.id);
     }
     renderChannels(); // Re-render to show latencies
@@ -39,9 +40,9 @@ export async function measureAllLatencies() {
 
 // Select a channel
 export async function selectChannel(channelId) {
-    appState.setCurrentChannel(channelId);
-    
-    if (!appState.currentChannel) return;
+    channelStore.select(channelId);
+
+    if (channelStore.currentId !== channelId) return;
     
     renderChannels();
     updateStatusUI();
@@ -57,18 +58,19 @@ export async function selectChannel(channelId) {
 
 // Delete a channel
 export async function deleteChannel(channelId) {
-    const index = appState.channels.findIndex(ch => ch.id === channelId);
-    if (index === -1) return;
-    
-    const channelName = appState.channels[index].name;
-    
+    const channel = channelStore.channels.find(ch => ch.id === channelId);
+    if (!channel) return;
+
+    const channelName = channel.name;
+
     if (!confirm(`Delete channel "${channelName}"?\n\nThis action cannot be undone.`)) return;
-    
-    appState.deleteChannel(channelId);
-    
+
+    channelStore.remove(channelId);
+    appState.clearChannelLatency(channelId);
+
     updateStatusUI();
-    
-    if (appState.currentChannel) {
+
+    if (channelStore.current) {
         const { fetchRecordings } = await import('./recordingService.js');
         fetchRecordings();
     }
@@ -82,8 +84,9 @@ export function renderChannels() {
     if (!DOM.channelsContainer) return;
     
     DOM.channelsContainer.innerHTML = '';
-    
-    if (appState.channels.length === 0) {
+
+    const channels = channelStore.channels;
+    if (channels.length === 0) {
         DOM.channelsContainer.innerHTML = `
             <div class="text-center py-6 text-gray-500 text-xs">
                 <i class="fa-solid fa-tower-broadcast mb-2 text-2xl block"></i>
@@ -94,8 +97,8 @@ export function renderChannels() {
         return;
     }
     
-    appState.channels.forEach(channel => {
-        const isActive = channel.id === appState.currentChannelId;
+    channels.forEach(channel => {
+        const isActive = channel.id === channelStore.currentId;
         const latency = appState.getChannelLatency(channel.id);
         const latencyClass = latency !== null ? getLatencyBadgeClass(latency) : 'latency-unknown';
         const latencyText = latency !== null ? getLatencyText(latency) : '...';

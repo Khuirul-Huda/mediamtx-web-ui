@@ -4,14 +4,15 @@
 
 import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
+import channelStore from '../state/channels.js';
 import { html } from '../core/html.js';
 import { showToast, updateLastRefreshedTime } from '../utils/uiUtils.js';
 import { playVideo } from './playerService.js';
 
 // Fetch recordings from MediaMTX server
 export async function fetchRecordings() {
-    const channel = appState.currentChannel;
-    
+    const channel = channelStore.current;
+
     if (!channel || !channel.host || !channel.path) {
         DOM.playlistContainer.innerHTML = `
             <div class="h-full flex flex-col items-center justify-center text-gray-500 opacity-60 text-center px-4">

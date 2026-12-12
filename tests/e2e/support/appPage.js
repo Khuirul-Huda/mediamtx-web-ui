@@ -45,6 +45,11 @@ export class AppPage {
         return this.page.locator(READY).waitFor({ state: 'attached' });
     }
 
+    /** What the app saved under a localStorage key, or null when it saved nothing there. */
+    savedValue(key) {
+        return this.page.evaluate((name) => localStorage.getItem(name), key);
+    }
+
     /** The app asks with window.confirm(); answer the next one "OK". */
     confirmNextDialog() {
         this.page.once('dialog', (dialog) => dialog.accept());

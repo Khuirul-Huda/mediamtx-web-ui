@@ -4,6 +4,7 @@
 
 import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
+import channelStore from '../state/channels.js';
 import { html } from '../core/html.js';
 import { hostLabel } from '../core/channelValidation.js';
 
@@ -84,8 +85,8 @@ export function getLatencyText(latency) {
 
 // Status UI Update
 export function updateStatusUI() {
-    const channel = appState.currentChannel;
-    
+    const channel = channelStore.current;
+
     if (channel && channel.host && channel.path) {
         const pathBlur = appState.privacyMode ? 'privacy-blur' : '';
         const hostBlur = appState.privacyMode ? 'privacy-blur' : '';

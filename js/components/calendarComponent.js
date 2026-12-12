@@ -4,6 +4,7 @@
 
 import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
+import channelStore from '../state/channels.js';
 import { fetchRecordings } from '../services/recordingService.js';
 
 // Set filter dates
@@ -28,8 +29,8 @@ export function setToday() {
     setFilterDates(start, end);
     appState.selectedDate = now;
     renderCalendar();
-    
-    if (appState.currentChannel) {
+
+    if (channelStore.current) {
         fetchRecordings();
     }
 }
@@ -85,8 +86,8 @@ export function renderCalendar() {
             end.setHours(23, 59, 59, 999);
             setFilterDates(start, end);
             renderCalendar();
-            
-            if (appState.currentChannel) {
+
+            if (channelStore.current) {
                 fetchRecordings();
             }
         };

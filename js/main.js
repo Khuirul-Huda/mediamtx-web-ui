@@ -3,7 +3,7 @@
 // ============================================
 
 import DOM from './config/domElements.js';
-import appState from './state/appState.js';
+import channelStore from './state/channels.js';
 import { updateStatusUI, startClock, copyLink } from './utils/uiUtils.js';
 import { renderChannels, measureAllLatencies } from './services/channelService.js';
 import { fetchRecordings } from './services/recordingService.js';
@@ -39,7 +39,7 @@ function initApp() {
     startClock();
     
     // Auto-fetch recordings if channel is configured
-    if (appState.currentChannel && appState.currentChannel.host && appState.currentChannel.path) {
+    if (channelStore.current) {
         fetchRecordings();
     }
 
