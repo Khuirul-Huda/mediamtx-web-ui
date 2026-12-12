@@ -5,6 +5,7 @@
 import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
 import channelStore from '../state/channels.js';
+import { shiftMonth } from '../core/calendar.js';
 import { fetchRecordings } from '../services/recordingService.js';
 
 // Set filter dates
@@ -96,16 +97,22 @@ export function renderCalendar() {
     }
 }
 
+const ONE_MONTH_BACK = -1;
+const ONE_MONTH_FORWARD = 1;
+
+function showMonthShiftedBy(months) {
+    appState.currentCalendarDate = shiftMonth(appState.currentCalendarDate, months);
+    renderCalendar();
+}
+
 // Navigate to previous month
 export function prevMonth() {
-    appState.currentCalendarDate.setMonth(appState.currentCalendarDate.getMonth() - 1);
-    renderCalendar();
+    showMonthShiftedBy(ONE_MONTH_BACK);
 }
 
 // Navigate to next month
 export function nextMonth() {
-    appState.currentCalendarDate.setMonth(appState.currentCalendarDate.getMonth() + 1);
-    renderCalendar();
+    showMonthShiftedBy(ONE_MONTH_FORWARD);
 }
 
 // Initialize calendar event listeners

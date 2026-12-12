@@ -48,6 +48,47 @@ test.describe('the calendar', () => {
     });
 });
 
+// Months differ in length, so "today" being the 29th–31st must not change which month a step lands on.
+test.describe('stepping between months from the end of a month', () => {
+    test('goes January 31 -> February -> March, skipping none', async ({ app }) => {
+        await app.open({ now: '2026-01-31T10:30:00Z' });
+        await expect(app.calendar.monthLabel).toHaveText('January 2026');
+
+        await app.calendar.nextMonthButton.click();
+        await expect(app.calendar.monthLabel).toHaveText('February 2026');
+
+        await app.calendar.nextMonthButton.click();
+        await expect(app.calendar.monthLabel).toHaveText('March 2026');
+    });
+
+    test('goes March 31 -> February -> January, getting stuck nowhere', async ({ app }) => {
+        await app.open({ now: '2026-03-31T10:30:00Z' });
+        await expect(app.calendar.monthLabel).toHaveText('March 2026');
+
+        await app.calendar.previousMonthButton.click();
+        await expect(app.calendar.monthLabel).toHaveText('February 2026');
+
+        await app.calendar.previousMonthButton.click();
+        await expect(app.calendar.monthLabel).toHaveText('January 2026');
+    });
+
+    test('crosses into the next year from December 31', async ({ app }) => {
+        await app.open({ now: '2026-12-31T10:30:00Z' });
+
+        await app.calendar.nextMonthButton.click();
+
+        await expect(app.calendar.monthLabel).toHaveText('January 2027');
+    });
+
+    test('crosses into the previous year from January 31', async ({ app }) => {
+        await app.open({ now: '2026-01-31T10:30:00Z' });
+
+        await app.calendar.previousMonthButton.click();
+
+        await expect(app.calendar.monthLabel).toHaveText('December 2025');
+    });
+});
+
 test.describe('the manual range', () => {
     test('is fetched by Apply Filter', async ({ app, mock }) => {
         await openWithClips(app, mock, [TODAY_CLIP, FOURTEENTH_CLIP, TENTH_CLIP]);
