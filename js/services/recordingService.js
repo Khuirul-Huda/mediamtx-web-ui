@@ -4,6 +4,7 @@
 
 import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
+import { html } from '../core/html.js';
 import { showToast, updateLastRefreshedTime } from '../utils/uiUtils.js';
 import { playVideo } from './playerService.js';
 
@@ -108,7 +109,7 @@ export function renderPlaylist(items) {
         el.dataset.testid = 'recording';
         el.dataset.start = item.start;
         
-        el.innerHTML = `
+        el.innerHTML = html`
             <div class="flex items-center gap-3 relative z-10">
                 <div class="w-10 h-10 rounded-lg ${bgClass} flex items-center justify-center flex-shrink-0 transition-colors">
                     <i class="fa-solid ${iconClass} text-sm"></i>

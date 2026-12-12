@@ -4,6 +4,7 @@
 
 import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
+import { html } from '../core/html.js';
 
 // Toast timeout tracker
 let toastTimeout = null;
@@ -87,7 +88,7 @@ export function updateStatusUI() {
     if (channel && channel.host && channel.path) {
         const pathBlur = appState.privacyMode ? 'privacy-blur' : '';
         const hostBlur = appState.privacyMode ? 'privacy-blur' : '';
-        DOM.currentConfigDisplay.innerHTML = `${channel.name} (<span class="${pathBlur}">${channel.path}</span> @ <span class="${hostBlur}">${new URL(channel.host).hostname}</span>)`;
+        DOM.currentConfigDisplay.innerHTML = html`${channel.name} (<span class="${pathBlur}">${channel.path}</span> @ <span class="${hostBlur}">${new URL(channel.host).hostname}</span>)`;
     } else {
         DOM.currentConfigDisplay.innerText = 'No channel selected';
     }

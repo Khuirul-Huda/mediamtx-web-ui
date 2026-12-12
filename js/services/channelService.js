@@ -4,6 +4,7 @@
 
 import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
+import { html } from '../core/html.js';
 import { showToast, getBlurClass, getLatencyBadgeClass, getLatencyText, updateStatusUI } from '../utils/uiUtils.js';
 
 // Measure latency for a channel
@@ -102,7 +103,7 @@ export function renderChannels() {
         el.className = `channel-item p-3 rounded-lg mb-2 ${isActive ? 'active' : ''}`;
         el.dataset.testid = 'channel';
         
-        el.innerHTML = `
+        el.innerHTML = html`
             <div class="flex items-start justify-between gap-2">
                 <div class="flex-1 min-w-0 cursor-pointer" data-channel-id="${channel.id}">
                     <div class="flex items-center gap-2 mb-1">
