@@ -8,10 +8,14 @@ import channelStore from '../state/channels.js';
 import { html } from '../core/html.js';
 import { listRecordings } from '../core/mediamtxApi.js';
 import { describeError } from '../core/errorMessages.js';
+import { parseRange } from '../core/dateRange.js';
 import { showToast, updateLastRefreshedTime } from '../utils/uiUtils.js';
 import { playVideo } from './playerService.js';
 
 const FETCH_FAILED_TOAST_TITLE = 'Could not load recordings';
+const SERVER_PROBLEM_ICON = 'fa-solid fa-wifi';
+const RANGE_PROBLEM_ICON = 'fa-regular fa-calendar-xmark';
+const RANGE_PROBLEM_HINT = 'The list needs both a start and an end.';
 
 function showClipCount(count) {
     DOM.itemCountBadge.innerText = `${count} Clips`;
@@ -35,11 +39,16 @@ export async function fetchRecordings() {
         return;
     }
     
+    const range = parseRange({ start: DOM.filterStart.value, end: DOM.filterEnd.value });
+    if (range.error) {
+        showProblem({ icon: RANGE_PROBLEM_ICON, title: range.error, hint: RANGE_PROBLEM_HINT });
+        return;
+    }
+
     DOM.playlistContainer.innerHTML = '<div class="h-full flex items-center justify-center"><div class="loader"></div></div>';
-    
+
     try {
-        const range = { start: new Date(DOM.filterStart.value), end: new Date(DOM.filterEnd.value) };
-        const recordings = await listRecordings(channel, range);
+        const recordings = await listRecordings(channel, range.values);
 
         renderPlaylist(recordings);
         if (recordings.length > 0) showToast('Sync Complete', `Found ${recordings.length} recordings`, 'success');
@@ -47,19 +56,20 @@ export async function fetchRecordings() {
     } catch (error) {
         console.error(error);
         const problem = describeError(error);
-        showProblem(problem);
+        showProblem({ icon: SERVER_PROBLEM_ICON, ...problem });
         showToast(FETCH_FAILED_TOAST_TITLE, problem.title, 'error');
         updateLastRefreshedTime();
     }
 }
 
 // Stand in for the clips with the reason there are none to list
-function showProblem({ title, hint }) {
+function showProblem({ icon, title, hint }) {
     // Or a privacy-mode re-render would list the clips of the last successful fetch again
     appState.setCachedRecordings([]);
+    showClipCount(0);
     DOM.playlistContainer.innerHTML = html`
         <div class="h-full flex flex-col items-center justify-center text-red-400 opacity-80 p-4 text-center">
-            <i class="fa-solid fa-wifi text-3xl mb-2"></i>
+            <i class="${icon} text-3xl mb-2"></i>
             <p class="text-sm font-medium">${title}</p>
             <p class="text-xs opacity-60 mt-1">${hint}</p>
         </div>

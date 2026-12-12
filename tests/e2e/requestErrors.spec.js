@@ -70,6 +70,7 @@ test.describe('when the recordings cannot be listed', () => {
 
         await expect(app.recordings.list).toContainText('The server failed (500)');
         await expect(app.recordings.clips).toHaveCount(0);
+        await expect(app.recordings.clipCount).toHaveText('0 Clips');
     });
 });
 
