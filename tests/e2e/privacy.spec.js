@@ -69,6 +69,40 @@ test.describe('privacy mode', () => {
         await expect(app.privacyToggle).not.toHaveClass(hasClass('text-brand-400'));
     });
 
+    test('blurs and unblurs the address of a clip that is already playing when the mode is switched', async ({ app, mock }) => {
+        await openWithOneChannel(app, mock);
+        await app.recordings.clips.first().click();
+        await expect(app.recordings.streamUrl).not.toHaveClass(hasClass('privacy-blur'));
+
+        await app.privacyToggle.click();
+        await expect(app.recordings.streamUrl).toHaveClass(hasClass('privacy-blur'));
+
+        await app.privacyToggle.click();
+        await expect(app.recordings.streamUrl).not.toHaveClass(hasClass('privacy-blur'));
+    });
+
+    test('does not blur the placeholder shown while no clip is playing', async ({ app, mock }) => {
+        await openWithOneChannel(app, mock);
+
+        await app.privacyToggle.click();
+
+        await expect(app.recordings.streamUrl).toHaveText('--');
+        await expect(app.recordings.streamUrl).not.toHaveClass(hasClass('privacy-blur'));
+    });
+
+    test('leaves no blur on the address shown after the player was reset', async ({ app, mock }) => {
+        await openWithOneChannel(app, mock);
+        await app.privacyToggle.click();
+        await app.recordings.clips.first().click();
+        await expect(app.recordings.streamUrl).toHaveClass(hasClass('privacy-blur'));
+
+        app.confirmNextDialog();
+        await app.channels.remove('Front door');
+
+        await expect(app.recordings.streamUrl).toHaveText('--');
+        await expect(app.recordings.streamUrl).not.toHaveClass(hasClass('privacy-blur'));
+    });
+
     test('can be switched off again', async ({ app, mock }) => {
         await openWithOneChannel(app, mock);
 

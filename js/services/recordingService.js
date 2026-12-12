@@ -13,7 +13,7 @@ import { LatestOnly } from '../core/latestOnly.js';
 import { countOf } from '../core/plural.js';
 import { showToast } from '../components/toast.js';
 import { updateLastRefreshedTime } from '../components/statusBar.js';
-import { playVideo } from './playerService.js';
+import { applyPrivacyToStreamUrl, playVideo } from './playerService.js';
 
 const FETCH_FAILED_TOAST_TITLE = 'Could not load recordings';
 const SERVER_PROBLEM_ICON = 'fa-solid fa-wifi';
@@ -179,12 +179,8 @@ export function renderRecordings() {
         renderPlaylist(appState.cachedRecordings);
     }
     
-    // Update the currently playing video URL display
-    if (DOM.videoUrlDisplay && DOM.videoUrlDisplay.innerText !== '--') {
-        if (appState.privacyMode) {
-            DOM.videoUrlDisplay.classList.add('privacy-blur');
-        } else {
-            DOM.videoUrlDisplay.classList.remove('privacy-blur');
-        }
+    // The address of the clip being played follows the mode; the placeholder shown otherwise does not
+    if (appState.currentStreamUrl) {
+        applyPrivacyToStreamUrl();
     }
 }
