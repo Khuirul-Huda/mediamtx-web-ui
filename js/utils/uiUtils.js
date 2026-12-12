@@ -85,18 +85,10 @@ export function updateStatusUI() {
     const channel = appState.currentChannel;
     
     if (channel && channel.host && channel.path) {
-        if (DOM.statusDot) {
-            DOM.statusDot.classList.remove('bg-red-500', 'shadow-[0_0_10px_rgba(239,68,68,0.5)]');
-            DOM.statusDot.classList.add('bg-emerald-500', 'shadow-[0_0_10px_rgba(16,185,129,0.5)]');
-        }
         const pathBlur = appState.privacyMode ? 'privacy-blur' : '';
         const hostBlur = appState.privacyMode ? 'privacy-blur' : '';
         DOM.currentConfigDisplay.innerHTML = `${channel.name} (<span class="${pathBlur}">${channel.path}</span> @ <span class="${hostBlur}">${new URL(channel.host).hostname}</span>)`;
     } else {
-        if (DOM.statusDot) {
-            DOM.statusDot.classList.remove('bg-emerald-500', 'shadow-[0_0_10px_rgba(16,185,129,0.5)]');
-            DOM.statusDot.classList.add('bg-red-500', 'shadow-[0_0_10px_rgba(239,68,68,0.5)]');
-        }
         DOM.currentConfigDisplay.innerText = 'No channel selected';
     }
 }
@@ -125,12 +117,4 @@ export function copyLink() {
     navigator.clipboard.writeText(url).then(() => {
         showToast('Copied', 'Stream URL copied to clipboard', 'info');
     });
-}
-
-// Section Toggle
-export function toggleSection(sectionId) {
-    const section = document.getElementById(sectionId);
-    if (section) {
-        section.style.display = section.style.display === 'none' ? 'block' : 'none';
-    }
 }

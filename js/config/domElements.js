@@ -3,12 +3,6 @@
 // ============================================
 
 const DOM = {
-    // Settings Form Elements
-    settingsForm: document.getElementById('settingsForm'),
-    hostInput: document.getElementById('hostInput'),
-    pathInput: document.getElementById('pathInput'),
-    formatToggle: document.getElementById('formatToggle'),
-    
     // Playlist Elements
     playlistContainer: document.getElementById('playlistContainer'),
     itemCountBadge: document.getElementById('itemCountBadge'),
@@ -23,7 +17,6 @@ const DOM = {
     downloadText: document.getElementById('downloadText'),
     
     // Status Elements
-    statusDot: document.getElementById('statusDot'),
     currentConfigDisplay: document.getElementById('currentConfigDisplay'),
     lastUpdatedDisplay: document.getElementById('lastUpdated'),
     
