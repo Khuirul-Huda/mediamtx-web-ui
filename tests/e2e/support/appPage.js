@@ -5,6 +5,7 @@ import { RecordingsPanel } from './recordingsPanel.js';
 
 // Specs run at a fixed instant, so "today" and every formatted time are the same on every machine.
 export const DEFAULT_NOW = '2026-06-15T10:30:00Z';
+const ONE_SECOND_MS = 1000;
 
 const READY = 'html[data-app-ready]';
 const STORAGE_KEYS = {
@@ -27,13 +28,27 @@ export class AppPage {
     /**
      * Opens the app as a user with the given saved state would find it.
      * `storage` seeds raw localStorage entries (a string is stored as is, so a spec can seed corrupt JSON).
+     * With `pausedClock`, no timer fires and performance.now() stands still until advanceClock() moves
+     * them: for specs about timeouts and about how long something took.
      */
-    async open({ channels = [], current, storage = {}, now = DEFAULT_NOW } = {}) {
+    async open({ channels = [], current, storage = {}, now = DEFAULT_NOW, pausedClock = false } = {}) {
         const entries = { ...savedChannels(channels, current), ...storage };
-        await this.page.clock.setFixedTime(now);
+        await this.freezeClock(now, pausedClock);
         await this.page.addInitScript(seedLocalStorage, serializeValues(entries));
         await this.page.goto('/');
         await this.waitUntilReady();
+    }
+
+    /** Moves a paused clock forward, running every timer that falls due on the way. */
+    advanceClock(milliseconds) {
+        return this.page.clock.runFor(milliseconds);
+    }
+
+    async freezeClock(now, paused) {
+        if (!paused) return this.page.clock.setFixedTime(now);
+
+        await this.page.clock.install({ time: now });
+        return this.page.clock.pauseAt(new Date(new Date(now).getTime() + ONE_SECOND_MS));
     }
 
     async reload() {

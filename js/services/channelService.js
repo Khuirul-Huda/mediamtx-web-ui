@@ -3,50 +3,63 @@
 // ============================================
 
 import DOM from '../config/domElements.js';
-import appState from '../state/appState.js';
+import appState, { LATENCY_UNREACHABLE } from '../state/appState.js';
 import channelStore from '../state/channels.js';
+import { ApiError } from '../core/apiError.js';
 import { html } from '../core/html.js';
 import { hostLabel } from '../core/channelValidation.js';
+import { LatestOnly } from '../core/latestOnly.js';
+import { probeLatency } from '../core/mediamtxApi.js';
 import { showToast, getBlurClass, getLatencyBadgeClass, getLatencyText } from '../utils/uiUtils.js';
 import { openChannelModal } from '../components/channelModal.js';
 import { resetPlayer } from './playerService.js';
 
-// Measure latency for a channel
-export async function measureLatency(channelId) {
-    const channel = channelStore.channels.find(ch => ch.id === channelId);
-    if (!channel) return null;
+// A channel is measured by one probe at a time: measuring it again (it was edited) drops the older probe
+const probes = new Map(); // channel id -> LatestOnly
 
-    const startTime = performance.now();
-    
+function probeOf(channelId) {
+    if (!probes.has(channelId)) probes.set(channelId, new LatestOnly());
+    return probes.get(channelId);
+}
+
+// A server that does not answer is a latency of its own kind; anything else that goes wrong is a bug
+const probeOrReportUnreachable = (channel) => async (signal) => {
     try {
-        const now = new Date();
-        const url = `${channel.host}/list?path=${encodeURIComponent(channel.path)}&start=${encodeURIComponent(now.toISOString())}&end=${encodeURIComponent(now.toISOString())}`;
-        
-        await fetch(url);
-        const latency = Math.round(performance.now() - startTime);
-        appState.setChannelLatency(channelId, latency);
-        return latency;
+        return await probeLatency(channel, { signal });
     } catch (error) {
-        appState.setChannelLatency(channelId, -1); // Error
-        return -1;
+        if (error instanceof ApiError) return LATENCY_UNREACHABLE;
+        throw error;
     }
+};
+
+// Measure the latency of a channel and remember it
+async function measureLatency(channelId) {
+    const channel = channelStore.channels.find(ch => ch.id === channelId);
+    if (!channel) return;
+
+    const outcome = await probeOf(channelId).run(probeOrReportUnreachable(channel));
+    if (outcome.stale) return;
+
+    appState.setChannelLatency(channelId, outcome.value);
 }
 
-// Measure latency for all channels
+async function measureAndShow(channelId) {
+    await measureLatency(channelId);
+    renderChannels();
+}
+
+// Measure every channel at once and show each result as it comes in, so a server that does not answer
+// holds back no other badge
 export async function measureAllLatencies() {
-    for (const channel of channelStore.channels) {
-        await measureLatency(channel.id);
-    }
-    renderChannels(); // Re-render to show latencies
+    await Promise.all(channelStore.channels.map(channel => measureAndShow(channel.id)));
 }
 
-// Measure latency for the selected channel
+// Measure the latency for the selected channel
 export async function measureSelectedLatency() {
     const channelId = channelStore.currentId;
     if (channelId === null) return;
 
-    await measureLatency(channelId);
-    renderChannels(); // Re-render to show the updated latency
+    await measureAndShow(channelId);
 }
 
 // Delete a channel, after the user confirms

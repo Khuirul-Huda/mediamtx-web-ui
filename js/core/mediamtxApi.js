@@ -4,6 +4,7 @@ import { buildListUrl } from './mediamtxUrls.js';
 
 const HTTP_NOT_FOUND = 404;
 const LIST_TIMEOUT_MS = 30_000;
+const PROBE_TIMEOUT_MS = 5_000;
 
 /**
  * The clips a channel recorded between `range.start` and `range.end`, as the server lists them.
@@ -19,6 +20,20 @@ export async function listRecordings(channel, range, { signal, fetchImpl = fetch
         if (!response.ok) throw await httpError(response);
         return readClipList(response);
     });
+}
+
+/**
+ * How long the server takes to answer, in whole milliseconds. Any answer counts, an error status
+ * included, because it proves the server is there; the question asked is an empty range, which is cheap.
+ * Rejects with an ApiError (network or timeout) when there is no answer.
+ */
+export async function probeLatency(channel, { signal, fetchImpl = fetch, timeoutMs = PROBE_TIMEOUT_MS, now = () => performance.now() } = {}) {
+    const instant = new Date();
+    const url = buildListUrl(channel, { start: instant, end: instant });
+
+    const startedAt = now();
+    await withinTimeout({ signal, timeoutMs }, (guardedSignal) => fetchImpl(url, { signal: guardedSignal }));
+    return Math.round(now() - startedAt);
 }
 
 async function readClipList(response) {

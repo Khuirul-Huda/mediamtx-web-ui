@@ -2,6 +2,9 @@
 // State Management
 // ============================================
 
+// The latency stored for a channel whose server did not answer
+export const LATENCY_UNREACHABLE = -1;
+
 // What the screen shows right now. The saved channels are in state/channels.js.
 class AppState {
     constructor() {
@@ -30,7 +33,7 @@ class AppState {
     }
 
     getChannelLatency(channelId) {
-        return this.channelLatencies[channelId] || null;
+        return this.channelLatencies[channelId] ?? null;
     }
 
     clearChannelLatency(channelId) {
