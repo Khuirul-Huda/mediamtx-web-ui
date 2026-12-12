@@ -6,28 +6,19 @@ import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
 import channelStore from '../state/channels.js';
 import { shiftMonth } from '../core/calendar.js';
+import { dayBounds, toInputValue } from '../core/dateRange.js';
 import { fetchRecordings } from '../services/recordingService.js';
 
-// Set filter dates
-export function setFilterDates(start, end) {
-    const toLocalIso = (date) => {
-        const offset = date.getTimezoneOffset() * 60000;
-        return new Date(date.getTime() - offset).toISOString().slice(0, 16);
-    };
-    DOM.filterStart.value = toLocalIso(start);
-    DOM.filterEnd.value = toLocalIso(end);
+// Show a range in the two date-time fields
+export function setFilterDates({ start, end }) {
+    DOM.filterStart.value = toInputValue(start);
+    DOM.filterEnd.value = toInputValue(end);
 }
 
 // Set today's date
 export function setToday() {
     const now = new Date();
-    const start = new Date(now);
-    start.setHours(0, 0, 0, 0);
-    
-    const end = new Date(now);
-    end.setHours(23, 59, 59, 999);
-    
-    setFilterDates(start, end);
+    setFilterDates(dayBounds(now));
     appState.selectedDate = now;
     renderCalendar();
 
@@ -81,11 +72,7 @@ export function renderCalendar() {
         
         el.onclick = () => {
             appState.selectedDate = new Date(year, month, day);
-            const start = new Date(appState.selectedDate);
-            start.setHours(0, 0, 0, 0);
-            const end = new Date(appState.selectedDate);
-            end.setHours(23, 59, 59, 999);
-            setFilterDates(start, end);
+            setFilterDates(dayBounds(appState.selectedDate));
             renderCalendar();
 
             if (channelStore.current) {

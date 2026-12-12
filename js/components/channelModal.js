@@ -6,6 +6,7 @@ import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
 import channelStore from '../state/channels.js';
 import { validateChannelInput, validateConnectionInput } from '../core/channelValidation.js';
+import { dayBounds } from '../core/dateRange.js';
 import { html } from '../core/html.js';
 import { listRecordings } from '../core/mediamtxApi.js';
 import { describeError } from '../core/errorMessages.js';
@@ -63,15 +64,6 @@ function showConnectionStatus(style, markup) {
     DOM.connectionStatusText.innerHTML = markup;
 }
 
-// Today, from midnight to the last millisecond
-function todayRange() {
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(start);
-    end.setHours(23, 59, 59, 999);
-    return { start, end };
-}
-
 // Test connection to MediaMTX server
 export async function testConnection() {
     const checked = validateConnectionInput({ host: DOM.modalHost.value, path: DOM.modalPath.value });
@@ -86,7 +78,7 @@ export async function testConnection() {
     const startTime = performance.now();
 
     try {
-        const recordings = await listRecordings(checked.values, todayRange());
+        const recordings = await listRecordings(checked.values, dayBounds(new Date()));
         const latency = Math.round(performance.now() - startTime);
 
         const found = recordings.length === 0 ? 'No recordings found for today' : `Found ${recordings.length} recordings`;
