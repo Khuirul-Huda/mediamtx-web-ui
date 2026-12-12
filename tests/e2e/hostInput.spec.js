@@ -26,6 +26,17 @@ test.describe('the server host of a channel', () => {
         await expect(app.channels.rows).toHaveCount(0);
     });
 
+    test('is refused when it contains a space', async ({ app }) => {
+        await app.open();
+
+        await app.channels.add({ name: 'Front door', host: 'http://cam local:9996', path: 'cam1' });
+
+        await expect(app.toastTitle).toHaveText('Check the channel');
+        await expect(app.toastMessage).toContainText('not a valid address');
+        await expect(app.channels.modal.root).toBeVisible();
+        await expect(app.channels.rows).toHaveCount(0);
+    });
+
     test('may also be typed without http:// when testing the connection', async ({ app, mock }) => {
         mock.setRecordings('cam1', [CLIP]);
         await app.open();
@@ -56,5 +67,13 @@ test.describe('the server host of a channel', () => {
         await expect(app.channels.row('Old entry')).toContainText('cam1 @ 127.0.0.1');
         await expect(app.headerStatus).toContainText('Old entry');
         await expect(app.recordings.clips).toHaveCount(1);
+    });
+
+    test('is shown as it was saved, for the user to correct, when it cannot be repaired', async ({ app }) => {
+        await app.open({ channels: [channelRecord({ id: '1', name: 'Old entry', host: 'not a host!' })] });
+
+        await expect(app.channels.row('Old entry')).toContainText('cam1 @ not a host!');
+        await app.channels.edit('Old entry');
+        await expect(app.channels.modal.host).toHaveValue('not a host!');
     });
 });

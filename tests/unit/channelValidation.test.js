@@ -50,6 +50,14 @@ test.describe('normalizeHost', () => {
         }
     });
 
+    test('refuses whitespace inside the address, rather than dropping or encoding it', () => {
+        // Parsers disagree on it: Node refuses a space in a host, Chromium turns it into %20,
+        // and both silently drop a tab or a line break.
+        for (const input of ['http://cam local:9996', 'cam.local:9996/my path', 'http://cam.local\t:9996', 'http://cam.local:\n9996']) {
+            assert.match(normalizeHost(input).error, /valid address/i, JSON.stringify(input));
+        }
+    });
+
     test('refuses a user name or password in the address, which fetch() cannot send', () => {
         assert.match(normalizeHost('http://admin:secret@cam.local:9996').error, /user name|password/i);
     });
@@ -67,6 +75,11 @@ test.describe('hostLabel', () => {
     test('never throws: text that is no address is returned as it is', () => {
         assert.equal(hostLabel('%%%'), '%%%');
         assert.equal(hostLabel(''), '');
+    });
+
+    test('returns text with whitespace in it as it is, rather than what a parser makes of it', () => {
+        assert.equal(hostLabel('not a host!'), 'not a host!');
+        assert.equal(hostLabel('cam\tlocal'), 'cam\tlocal');
     });
 });
 

@@ -7,6 +7,7 @@ const SCHEME_PREFIX = /^[a-z][a-z0-9+.-]*:\/\//i;
 const DEFAULT_SCHEME = 'http://';
 const ALLOWED_PROTOCOLS = ['http:', 'https:'];
 const TRAILING_SLASHES = /\/+$/;
+const WHITESPACE = /\s/;
 
 const MESSAGES = {
     nameRequired: 'Enter a name for the channel.',
@@ -31,6 +32,14 @@ function withScheme(text) {
     return SCHEME_PREFIX.test(text) ? text : DEFAULT_SCHEME + text;
 }
 
+// No address contains whitespace, and parsers disagree on what to do with it: Node refuses a space
+// in a host, Chromium encodes it as %20 into a host that can never answer, and both drop a tab or a
+// line break without a word. Refusing it here makes every browser answer the same.
+function parseAddress(text) {
+    if (WHITESPACE.test(text)) return null;
+    return parseUrl(withScheme(text));
+}
+
 function nameKey(name) {
     return name.trim().toLowerCase();
 }
@@ -39,7 +48,7 @@ export function normalizeHost(input) {
     const text = input.trim();
     if (!text) return { error: MESSAGES.hostRequired };
 
-    const url = parseUrl(withScheme(text));
+    const url = parseAddress(text);
     if (!url) return { error: MESSAGES.hostInvalid };
     if (!ALLOWED_PROTOCOLS.includes(url.protocol)) return { error: MESSAGES.hostScheme };
     if (url.username || url.password) return { error: MESSAGES.hostCredentials };
@@ -50,7 +59,7 @@ export function normalizeHost(input) {
 
 // The host name alone, for display. Saved data can be older than the rules above, so this never throws.
 export function hostLabel(host) {
-    const url = parseUrl(withScheme(host));
+    const url = parseAddress(host);
     return url ? url.hostname : host;
 }
 
