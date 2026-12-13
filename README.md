@@ -3,7 +3,7 @@
 [![tests](https://github.com/Khuirul-Huda/mediamtx-web-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/Khuirul-Huda/mediamtx-web-ui/actions/workflows/ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
-A secure web UI for [MediaMTX](https://github.com/bluenviron/mediamtx). Watch live and recorded video, manage
+(formerly mediamtx-playlist, under heavy development & testing) A secure web UI for [MediaMTX](https://github.com/bluenviron/mediamtx). Watch live and recorded video, manage
 paths, users and clients. All of it ships as one small binary. Works with MediaMTX v1.21 and v1.22
 ([details](docs/guide/compatibility.md)).
 
