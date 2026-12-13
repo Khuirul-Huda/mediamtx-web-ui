@@ -5,9 +5,9 @@
 # after its archive has passed both checksum checks.
 set -eu
 
-MEDIAMTX_VERSION=v1.22.1
+DEFAULT_MEDIAMTX_VERSION=v1.22.1
+MEDIAMTX_VERSION=${MEDIAMTX_VERSION:-$DEFAULT_MEDIAMTX_VERSION}
 RELEASE_URL=https://github.com/bluenviron/mediamtx/releases/download/$MEDIAMTX_VERSION
-PINNED_LINUX_AMD64_SHA256=654fefeaefacec7af6b439ab918cddef24189111a50a6df23ee29aa0c0c31d13
 CACHE_ROOT=.cache/mediamtx
 
 die() {
@@ -17,6 +17,18 @@ die() {
 
 log() {
     printf 'fetch-mediamtx: %s\n' "$*" >&2
+}
+
+# pinned_linux_amd64_digest prints the SHA-256 of the linux_amd64 archive for each version
+# that the compatibility matrix (docs/guide/compatibility.md) has tested. Other versions
+# have no pin, so the fetch refuses them on linux_amd64.
+pinned_linux_amd64_digest() {
+    case $1 in
+        v1.22.1) echo 654fefeaefacec7af6b439ab918cddef24189111a50a6df23ee29aa0c0c31d13 ;;
+        v1.21.4) echo be0c05d9c8af8338116977e7f1c3fcb409fbf882075e5ab075cf8baad76a59d2 ;;
+        v1.20.1) echo 81b143f55a5d23d4a8c028d52869c14ea4a59919900528698fcc97a747fd69c6 ;;
+        *) return 1 ;;
+    esac
 }
 
 detect_platform() {
@@ -90,8 +102,10 @@ verify_archive() {
     (cd "$dir" && check_sha256_line expected.sha256 >&2) \
         || die "checksum mismatch for $name"
     if [ "$platform" = linux_amd64 ]; then
+        pinned=$(pinned_linux_amd64_digest "$MEDIAMTX_VERSION") \
+            || die "no pinned digest for $MEDIAMTX_VERSION on linux_amd64; tested versions are listed in scripts/fetch-mediamtx.sh"
         actual=$(sha256_file "$dir/$name")
-        [ "$actual" = "$PINNED_LINUX_AMD64_SHA256" ] \
+        [ "$actual" = "$pinned" ] \
             || die "archive $name does not match the pinned digest"
     fi
 }

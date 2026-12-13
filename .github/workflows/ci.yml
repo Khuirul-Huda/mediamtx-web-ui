@@ -145,3 +145,61 @@ jobs:
       - run: npx playwright install --with-deps chromium
 
       - run: npm run test:web:e2e
+
+  # Runs the real-MediaMTX tests against each MediaMTX version in docs/guide/compatibility.md.
+  # A version that lacks an API route skips exactly the tests that need it, through its include
+  # entry; the docs name each skipped test and the reason.
+  mediamtx-versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mediamtx: [v1.22.1, v1.21.4, v1.20.1]
+        include:
+          - mediamtx: v1.21.4
+            compat_skip: 'TestInfoReportsTheReleaseUnderTest|TestInvalidConfigValueIsRejectedWithMediaMTXsMessage'
+          - mediamtx: v1.20.1
+            real_skip: 'TestRealReapplyRestoresChannelAndGlobalChangesAfterRestart|TestRealMediaMTXReportsPublishedPathAndClient|TestRealMediaMTXKickDisconnectsPublisher'
+            compat_skip: 'TestClientsListsTheRTSPAndRTMPPublishersOnTheirPaths|TestConnectionListRoutesAnswerForEveryEnabledProtocol|TestInfoReportsTheReleaseUnderTest|TestInvalidConfigValueIsRejectedWithMediaMTXsMessage|TestKickDisconnectsARealPublisher|TestKickEndpointExistsForEveryConnectionKind|TestPathConfigPatchChangesOnlyTheGivenKey|TestPathConfigRoundTripKeepsEveryKeyWithItsValue|TestPathDefaultsPatchChangesOnlyTheGivenField|TestPathDefaultsPatchKeepsOtherFieldsAndRestartRestoresTheYAMLValue|TestRecordingsListGetPlaybackAndDeleteWorkTogether'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      # pipefail makes a failed download fail this step instead of leaving the path empty.
+      - name: Fetch MediaMTX ${{ matrix.mediamtx }}
+        env:
+          MEDIAMTX_VERSION: ${{ matrix.mediamtx }}
+        run: |
+          set -o pipefail
+          BIN=$(sh scripts/fetch-mediamtx.sh | tail -n1)
+          test -x "$BIN"
+          echo "MTXUI_MEDIAMTX_BIN=$BIN" >> "$GITHUB_ENV"
+
+      - run: sh scripts/build-wasm.sh
+
+      - name: Real-MediaMTX tests
+        env:
+          REAL_SKIP: ${{ matrix.real_skip }}
+        run: |
+          if [ -n "$REAL_SKIP" ]; then
+            go test -count=1 -v -run 'TestReal' -skip "$REAL_SKIP" ./...
+          else
+            go test -count=1 -v -run 'TestReal' ./...
+          fi
+
+      - name: MediaMTX hooks, API and existing-config facts
+        env:
+          COMPAT_SKIP: ${{ matrix.compat_skip }}
+        run: |
+          if [ -n "$COMPAT_SKIP" ]; then
+            go test -count=1 -v -skip "$COMPAT_SKIP" ./internal/compat/mtxexec/ ./internal/compat/mtxapi/
+          else
+            go test -count=1 -v ./internal/compat/mtxexec/ ./internal/compat/mtxapi/
+          fi

@@ -69,6 +69,8 @@ func serve(ctx context.Context, cfg settings, box *secretbox.Box, stderr io.Writ
 	if err != nil {
 		return err
 	}
+	// MediaMTX answers its API only after mtx-ui's callback listener is bound, so check after binding.
+	logMediaMTXVersion(serveCtx, cfg, logger)
 	logStart(cfg, logger)
 	bgDone := make(chan struct{})
 	go func() {
