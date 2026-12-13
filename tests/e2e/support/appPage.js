@@ -1,6 +1,7 @@
 // A page object for the app: opens it in a known state and groups what the specs look at by region.
 import { CalendarPanel } from './calendarPanel.js';
 import { ChannelsPanel } from './channelsPanel.js';
+import { MobileNav } from './mobileNav.js';
 import { RecordingsPanel } from './recordingsPanel.js';
 
 // Specs run at a fixed instant, so "today" and every formatted time are the same on every machine.
@@ -19,6 +20,7 @@ export class AppPage {
         this.channels = new ChannelsPanel(page);
         this.recordings = new RecordingsPanel(page);
         this.calendar = new CalendarPanel(page);
+        this.mobile = new MobileNav(page);
         this.headerStatus = page.locator('#currentConfigDisplay');
         this.privacyToggle = page.locator('#privacyToggle');
         this.clock = page.locator('#clock');
