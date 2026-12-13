@@ -4,7 +4,8 @@
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
 A secure web UI for [MediaMTX](https://github.com/bluenviron/mediamtx). Watch live and recorded video, manage
-paths, users and clients. All of it ships as one small binary.
+paths, users and clients. All of it ships as one small binary. Works with MediaMTX v1.21 and v1.22
+([details](docs/guide/compatibility.md)).
 
 ## Features
 
@@ -12,7 +13,9 @@ paths, users and clients. All of it ships as one small binary.
 - **Paths, clients, storage, users, audit log** and **MediaMTX settings** in one place
 - **Your password never leaves the browser** (OPAQUE sign-in)
 - **TLS 1.3** with post-quantum key exchange (X25519MLKEM768)
-- **One static binary** for Linux, macOS and Windows, amd64 and arm64
+- **Secrets encrypted at rest** (AES-256-GCM), with key rotation
+- **Respects your `mediamtx.yml`**: changes only what you change, and keeps it across MediaMTX restarts
+- **One static binary** for Linux, macOS and Windows, amd64 and arm64, or a Docker image
 
 ## Quick start
 
@@ -27,9 +30,25 @@ paths, users and clients. All of it ships as one small binary.
 
 4. Open the setup link it prints, and create your admin account.
 
+### With Docker
+
+The image `ghcr.io/khuirul-huda/mediamtx-web-ui` is published with each release, for amd64 and arm64.
+Next to a MediaMTX on the same machine:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/Khuirul-Huda/mediamtx-web-ui/v1.1/deploy/compose.yaml
+MTXUI_MTX_PASS='a-long-random-password' docker compose up -d
+docker compose logs mtx-ui   # the setup link
+```
+
+See [Docker](docs/guide/docker.md) for a bundle that runs MediaMTX too.
+
 ## Documentation
 
 [Getting started](docs/guide/getting-started.md) ·
+[Docker](docs/guide/docker.md) ·
+[Existing MediaMTX settings](docs/guide/existing-config.md) ·
+[MediaMTX versions](docs/guide/compatibility.md) ·
 [Options](docs/guide/options.md) ·
 [HTTPS](docs/guide/https.md) ·
 [Security](docs/guide/security.md) ·
