@@ -32,7 +32,7 @@ func TestSecurityHeadersAreSetOnEveryResponse(t *testing.T) {
 		{"Referrer-Policy", "no-referrer"},
 		{"Cross-Origin-Opener-Policy", "same-origin"},
 		{"Cross-Origin-Resource-Policy", "same-origin"},
-		{"Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"},
+		{"Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"},
 		{"X-Frame-Options", "DENY"},
 	}
 	env := newTestServer(t)
