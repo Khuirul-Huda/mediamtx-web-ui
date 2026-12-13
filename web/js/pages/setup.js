@@ -36,7 +36,7 @@ async function submitSetup(event, { context, token, button, errorSlot }) {
     })));
   if (created) {
     context.toast(CREATED_TOAST);
-    context.navigate(`#/login?username=${encodeURIComponent(username)}`);
+    await context.refresh(`#/login?username=${encodeURIComponent(username)}`);
   }
 }
 

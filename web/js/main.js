@@ -59,10 +59,17 @@ export function createApp({ root, toastRegion, api, win = window }) {
     await renderPage(decision, user);
   }
 
-  /** Reloads the auth state and routes again; pages call this after sign-in or sign-out. */
-  async function refresh() {
+  /**
+   * Reloads the auth state, then shows hash (the current one by default). Pages call this after
+   * sign-in, sign-out or setup, so routing never decides on a stale state.
+   */
+  async function refresh(hash = win.location.hash) {
     await loadAuth();
-    await showRoute(parseHash(win.location.hash));
+    if (hash !== win.location.hash) {
+      navigate(hash);
+      return;
+    }
+    await showRoute(parseHash(hash));
   }
 
   function onSignedOut() {
