@@ -22,6 +22,7 @@ export default defineConfig({
         items: [
           { text: 'Getting started', link: '/guide/getting-started' },
           { text: 'Connect MediaMTX', link: '/guide/connect-mediamtx' },
+          { text: 'Codecs that work', link: '/guide/codecs' },
           { text: 'Users and streaming passwords', link: '/guide/users' },
           { text: 'HTTPS', link: '/guide/https' },
           { text: 'Encrypted secrets', link: '/guide/encryption' },
