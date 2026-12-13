@@ -13,6 +13,7 @@ export class RecordingsPanel {
         this.player = page.locator('#mainPlayer');
         this.playerPlaceholder = page.locator('#playerPlaceholder');
         this.downloadButton = page.locator('#downloadBtn');
+        this.downloadLabel = page.locator('#downloadText');
         this.copyUrlButton = page.locator('#copyUrlBtn');
     }
 
