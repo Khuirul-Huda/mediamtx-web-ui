@@ -30,8 +30,8 @@ const (
 // Instance is a running MediaMTX with every server on a free loopback port.
 type Instance struct {
 	API, Playback, WebRTC, Metrics, HLS string // base URLs
-	RTSP                                    string // rtsp://host:port
-	Dir                                     string // holds config, log and recordings
+	RTSP                                string // rtsp://host:port
+	Dir                                 string // holds config, log and recordings
 }
 
 // Options adjusts the generated configuration.
