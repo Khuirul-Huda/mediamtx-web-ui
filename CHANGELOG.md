@@ -72,4 +72,6 @@ touches, and splits the code into layers (see [docs/ARCHITECTURE.md](docs/ARCHIT
 
 - Playback is not seekable (a limit of the server).
 - Editing a channel that is not selected does not measure its latency again.
+- The clips in the list are `div`s with no tab stop, so a keyboard cannot play one.
+- On a small screen the channel menu stays open after a channel is chosen, covering the clips until it is closed.
 - Only Chromium is tested, and the tests cannot see how the page looks: Tailwind is replaced by a stub.

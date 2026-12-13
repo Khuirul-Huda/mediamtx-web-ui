@@ -143,7 +143,29 @@ version of the app (`mmtx_host`, `mmtx_path`, `mmtx_mp4`) become a channel and a
   nothing it cannot see is part of a result; a request to any non-loopback address fails the test. Time is
   controlled with Playwright's clock: a fixed date by default, or a paused one (`pausedClock`) for timeouts.
 - What the E2E suite cannot see: how the page *looks* (the stubs mean no styles apply, so the specs read class
-  names), real MediaMTX behaviour (the mock follows the measurements above), and any browser but Chromium.
+  names, and on a small screen only which classes the menu and the recordings sheet carry, not whether they
+  are on screen), whether a clip actually *plays* (the mock sends placeholder bytes, so the specs check the
+  player's `src`, not the picture), real MediaMTX behaviour (the mock follows the measurements above), and any
+  browser but Chromium.
+
+### Which spec covers which flow
+
+| Flow | Specs in `tests/e2e` |
+|---|---|
+| First visit, nothing saved | `boot`, `startup` |
+| Add, edit, delete and switch channels | `channels`, `channelDialog`, `selectedChannel`, `hostInput` |
+| The channel dialog: defaults, Force MP4, validation, Enter, Escape, test connection | `channelDialog`, `channels`, `hostInput` |
+| Browse by day, by month, by manual range | `calendar`, `dateRange` |
+| The list of clips, its count, refresh | `recordings`, `statusBar` |
+| Play a clip | `playClip`, `recordings` |
+| Copy the address, download the file | `copyUrl`, `downloadClip` |
+| Privacy mode | `privacy` |
+| Failures, slow and stale answers, hosts that stay silent | `requestErrors`, `supersededRequests`, `latency` |
+| Saved and damaged data, the first version's settings | `savedData` |
+| Notices and the clock | `toast`, `statusBar` |
+| Names that look like markup | `markupSafety` |
+| The menu and the recordings sheet on a phone | `mobileNavigation` |
+| Everything in one visit | `journey` |
 
 ## Dev servers
 
