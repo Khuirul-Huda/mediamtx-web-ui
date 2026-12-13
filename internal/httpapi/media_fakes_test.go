@@ -49,6 +49,8 @@ type mediaFakeMTX struct {
 	configs map[string]json.RawMessage
 	// configCalls records config writes as "add:<name>", "patch:<name>" or "delete:<name>".
 	configCalls []string
+	// configPatchBodies records the body of every path config PATCH, in order.
+	configPatchBodies []string
 
 	playbackResp   *http.Response
 	playbackReq    mtx.PlaybackRequest
@@ -127,9 +129,10 @@ func (f *mediaFakeMTX) GlobalConfig(context.Context) (json.RawMessage, error) {
 	return f.global, f.globalErr
 }
 
-// PatchGlobalConfig records the patch.
+// PatchGlobalConfig records the patch and merges its keys into the global config.
 func (f *mediaFakeMTX) PatchGlobalConfig(_ context.Context, patch json.RawMessage) error {
 	f.globalPatches = append(f.globalPatches, patch)
+	f.global = mergeJSONObject(f.global, patch)
 	return nil
 }
 
@@ -138,9 +141,10 @@ func (f *mediaFakeMTX) PathDefaults(context.Context) (json.RawMessage, error) {
 	return f.defaults, nil
 }
 
-// PatchPathDefaults records the patch.
+// PatchPathDefaults records the patch and merges its keys into the path defaults.
 func (f *mediaFakeMTX) PatchPathDefaults(_ context.Context, patch json.RawMessage) error {
 	f.defaultPatches = append(f.defaultPatches, patch)
+	f.defaults = mergeJSONObject(f.defaults, patch)
 	return nil
 }
 
@@ -168,13 +172,14 @@ func (f *mediaFakeMTX) AddPathConfig(_ context.Context, name string, conf json.R
 	return nil
 }
 
-// PatchPathConfig stores patch as the config of name, which must exist.
+// PatchPathConfig merges the keys of patch into the config of name, which must exist.
 func (f *mediaFakeMTX) PatchPathConfig(_ context.Context, name string, patch json.RawMessage) error {
 	if _, ok := f.configs[name]; !ok {
 		return mtx.ErrNotFound
 	}
-	f.store(name, patch)
+	f.store(name, mergeJSONObject(f.configs[name], patch))
 	f.configCalls = append(f.configCalls, "patch:"+name)
+	f.configPatchBodies = append(f.configPatchBodies, string(patch))
 	return nil
 }
 
@@ -220,4 +225,17 @@ func (f *mediaFakeMTX) store(name string, conf json.RawMessage) {
 		f.configs = make(map[string]json.RawMessage)
 	}
 	f.configs[name] = conf
+}
+
+// mergeJSONObject returns base with the keys of patch set, as MediaMTX merges a PATCH into a config.
+func mergeJSONObject(base, patch json.RawMessage) json.RawMessage {
+	merged := map[string]json.RawMessage{}
+	_ = json.Unmarshal(base, &merged)
+	fields := map[string]json.RawMessage{}
+	_ = json.Unmarshal(patch, &fields)
+	for key, value := range fields {
+		merged[key] = value
+	}
+	out, _ := json.Marshal(merged)
+	return out
 }

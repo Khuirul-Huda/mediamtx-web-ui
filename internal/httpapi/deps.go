@@ -46,6 +46,11 @@ type Store interface {
 	ListChannels(ctx context.Context) ([]store.Channel, error)
 	UpdateChannel(ctx context.Context, c store.Channel) (store.Channel, error)
 	DeleteChannel(ctx context.Context, id int64) error
+	PutOverlay(ctx context.Context, e store.OverlayEntry) error
+	OverlayEntry(ctx context.Context, scope, name, key string) (store.OverlayEntry, error)
+	OverlayEntries(ctx context.Context, scope, name string) ([]store.OverlayEntry, error)
+	DeleteOverlayEntry(ctx context.Context, scope, name, key string) error
+	DeleteOverlayPath(ctx context.Context, name string) error
 }
 
 // MediaMTX is the part of mtx.Client the HTTP layer uses.

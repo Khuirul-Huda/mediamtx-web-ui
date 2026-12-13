@@ -59,11 +59,15 @@ function deleteChannel(view, channel) {
 }
 
 function addSheet(view) {
-  openChannelSheet({ api: view.context.api, toast: view.context.toast, onSaved: () => reloadPaths(view) });
+  openChannelSheet({ api: view.context.api, toast: view.context.toast, admin: isAdmin(view), onSaved: () => reloadPaths(view) });
 }
 
 function editSheet(view, channel) {
-  openChannelSheet({ api: view.context.api, toast: view.context.toast, channel, onSaved: () => reloadPaths(view) });
+  openChannelSheet({ api: view.context.api, toast: view.context.toast, channel, admin: isAdmin(view), onSaved: () => reloadPaths(view) });
+}
+
+function isAdmin(view) {
+  return roleAtLeast(view.context.user.role, 'admin');
 }
 
 function headerActions(view) {

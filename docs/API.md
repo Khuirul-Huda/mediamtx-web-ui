@@ -82,9 +82,11 @@ without padding. Times are RFC 3339 strings in UTC.
 
 | Method | Path | Body | Answer |
 |---|---|---|---|
-| POST | `/channels` | `{"name","path","source","description","record"}` | 201 `Channel`. When `source` is set or `record` is true, mtx-ui adds (or patches) the MediaMTX path config and marks the channel `managed`. |
-| PATCH | `/channels/{id}` | any of the fields | `Channel`; managed path config patched to match |
+| POST | `/channels` | `{"name","path","source","description","record","extra"}` | 201 `Channel`. When `source` is set or `record` is true, mtx-ui adds the MediaMTX path config and marks the channel `managed`. A path MediaMTX already has is refused with 409. |
+| PATCH | `/channels/{id}` | any of the fields, and `extra` (see below) | `Channel`; managed path config patched to match. A managed channel moved to a path MediaMTX already has is refused with 409. |
 | DELETE | `/channels/{id}` | | 204; a managed path config is deleted from MediaMTX |
+
+`Channel` has `extra`: the extra MediaMTX path settings of a managed channel, as `{"<key>": <value>}` with secrets masked. `extra` in a create or update holds the settings to keep; `{}` clears them. A key must be a path default (not `name`, `source` or `record`) and have the same JSON type as its default, else 400. Only an admin may add or change a `runOn...` key or `recordPath` (403 otherwise). Only a managed channel may have extras (400 otherwise).
 | GET | `/clients` | | `{"items":[{"kind","id","created","remoteAddr","state","path","query","userAgent","inboundBytes","outboundBytes"}]}` |
 | POST | `/clients/{kind}/{id}/kick` | | 204 |
 | DELETE | `/segments/{name...}?start=` | | 204 |
@@ -101,9 +103,12 @@ without padding. Times are RFC 3339 strings in UTC.
 | GET | `/audit?before=&limit=&actor=&action=` | | `{"items":[{"id","at","actor","action","target","ip","outcome","detail"}],"next":<id>\|null}` |
 | GET | `/server/info` | | `{"mediamtx":{"version","started"},"mtxui":{"version"},"metrics":{"available":true,"inboundBytes","outboundBytes","paths","readers"}}` |
 | GET | `/server/config/global` | | MediaMTX global config (as MediaMTX returns it) |
-| PATCH | `/server/config/global` | partial config | 204 |
+| PATCH | `/server/config/global` | partial config | 204. Each key sent is recorded so it is written back after a MediaMTX restart. A value that is the mask `********` is ignored. |
 | GET | `/server/config/path-defaults` | | MediaMTX path defaults |
 | PATCH | `/server/config/path-defaults` | partial config | 204 |
+| DELETE | `/server/config/global/{key}` | | 204: the key goes back to the value it had before mtx-ui changed it; 404 when mtx-ui has not changed it |
+| DELETE | `/server/config/path-defaults/{key}` | | 204; same as above for path defaults |
+| GET | `/server/config/overlay` | | `{"items":[{"scope":"global"\|"pathdefaults","name","key","value","base"}]}`: every setting mtx-ui changed, with secrets masked |
 | GET | `/server/config/paths` | | `{"items":[PathConf]}` |
 
 Every change (sign in/out, setup, enrollment, user and channel changes, kicks,

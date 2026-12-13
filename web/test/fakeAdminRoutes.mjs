@@ -11,6 +11,11 @@ const SERVER_CONFIG = {
   recordPath: './recordings/%path/%Y-%m-%d_%H-%M-%S-%f',
 };
 
+// The MediaMTX defaults of a path, as GET /server/config/path-defaults answers them.
+const PATH_DEFAULTS = { runOnInit: '', runOnDemand: '', record: false, maxReaders: 0 };
+// A setting mtx-ui changed: logLevel is warn now and its mediamtx.yml value is info.
+const SEEDED_OVERLAY = [{ scope: 'global', name: '', key: 'logLevel', value: 'warn', base: 'info' }];
+
 const reply = (status, body) => ({ status, body });
 const notFound = (what) => reply(404, { error: `${what} not found` });
 
@@ -38,7 +43,10 @@ function seedAudit() {
 
 /** The admin part of a fresh fake state: users, audit entries and the server config. */
 export function adminSeed() {
-  return { users: seedUsers(), nextUserId: 5, audit: seedAudit(), serverConfig: { ...SERVER_CONFIG } };
+  return {
+    users: seedUsers(), nextUserId: 5, audit: seedAudit(),
+    serverConfig: { ...SERVER_CONFIG, logLevel: 'warn' }, overlay: SEEDED_OVERLAY.map((item) => ({ ...item })),
+  };
 }
 
 function createUser(state, body) {
@@ -98,6 +106,17 @@ function patchServerConfig(state, body) {
   return reply(NO_CONTENT, null);
 }
 
+// Puts a global setting back to the value it had before mtx-ui changed it, and forgets the change.
+function restoreGlobal(state, key) {
+  const change = state.overlay.find((item) => item.key === key);
+  if (!change) {
+    return notFound('setting mtx-ui has not changed');
+  }
+  state.serverConfig[key] = change.base;
+  state.overlay = state.overlay.filter((item) => item !== change);
+  return reply(NO_CONTENT, null);
+}
+
 export function enrollInfo(state, token) {
   const id = String(token).replace('fake-enroll-', '');
   const user = findUser(state, id);
@@ -115,4 +134,7 @@ export const ADMIN_ROUTES = [
   ['GET', /^\/server\/info$/, 'admin', serverInfo],
   ['GET', /^\/server\/config\/global$/, 'admin', (s) => reply(200, s.serverConfig)],
   ['PATCH', /^\/server\/config\/global$/, 'admin', (s, req) => patchServerConfig(s, req.body)],
+  ['DELETE', /^\/server\/config\/global\/([^/]+)$/, 'admin', (s, req) => restoreGlobal(s, decodeURIComponent(req.match[1]))],
+  ['GET', /^\/server\/config\/overlay$/, 'admin', (s) => reply(200, { items: s.overlay })],
+  ['GET', /^\/server\/config\/path-defaults$/, 'admin', () => reply(200, PATH_DEFAULTS)],
 ];

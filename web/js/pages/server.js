@@ -3,9 +3,13 @@
 import { h, field } from '../lib/dom.js';
 import { pageHeader } from '../shell.js';
 import { formatAbsolute, formatBytes } from '../lib/format.js';
+import { changedGlobalKeys, restorePath } from './serverOverlay.js';
 
 const CONFIG_PATH = '/server/config/global';
 const INFO_PATH = '/server/info';
+const OVERLAY_PATH = '/server/config/overlay';
+const CHANGED_BADGE = 'Changed in mtx-ui';
+const RESTORE_LABEL = 'Restore mediamtx.yml value';
 const OTHER_GROUP = 'Other';
 const SETTING_GROUP_PREFIXES = ['api', 'rtsp', 'webrtc', 'hls', 'playback', 'record', 'auth', 'log', 'metrics', 'pprof'];
 // Keys that can hold credentials (passwords, tokens, the internal user list) are shown masked.
@@ -97,8 +101,23 @@ function editableRow(view, [key, label]) {
   return row;
 }
 
-function settingRow(key, value) {
-  return { key, element: h('div', { class: 'setting-row' }, h('span', { class: 'mono' }, key), h('span', { class: 'mono setting-value' }, settingText(key, value))) };
+async function restoreSetting(view, key) {
+  try {
+    await view.context.api.del(restorePath(key));
+    view.context.toast(`${key} restored.`);
+    await loadConfig(view);
+  } catch (err) {
+    view.context.toast(err.message, 'error');
+  }
+}
+
+/** One row of the all-settings list. A setting that mtx-ui changed shows a badge and a restore button. */
+function settingRow(view, key, value) {
+  const changed = view.changed.has(key);
+  const badge = changed ? [h('span', { class: 'badge' }, CHANGED_BADGE),
+    h('button', { type: 'button', class: 'btn btn-tonal', onClick: () => restoreSetting(view, key) }, RESTORE_LABEL)] : [];
+  return { key, element: h('div', { class: 'setting-row' }, h('span', { class: 'mono' }, key),
+    h('span', { class: 'mono setting-value' }, settingText(key, value)), ...badge) };
 }
 
 function filterRows(view, query) {
@@ -109,7 +128,7 @@ function filterRows(view, query) {
 }
 
 function groupCard(group, entries, view) {
-  const rows = entries.map(([key, value]) => settingRow(key, value));
+  const rows = entries.map(([key, value]) => settingRow(view, key, value));
   view.settingRows.push(...rows);
   return h('section', { class: 'card' }, h('h3', {}, group), ...rows.map((row) => row.element));
 }
@@ -122,7 +141,9 @@ function renderGroups(view) {
 
 async function loadConfig(view) {
   try {
-    view.config = await view.context.api.get(CONFIG_PATH);
+    const [config, overlay] = await Promise.all([view.context.api.get(CONFIG_PATH), view.context.api.get(OVERLAY_PATH)]);
+    view.config = config;
+    view.changed = changedGlobalKeys(overlay.items);
     view.editable.replaceChildren(...EDITABLE_SETTINGS.map((pair) => editableRow(view, pair)));
     renderGroups(view);
   } catch (err) {
@@ -147,7 +168,7 @@ function searchBox(view) {
 /** Renders the server page. Only admins reach it; the router checks the role. */
 export function render(container, context) {
   const view = {
-    context, config: {}, settingRows: [],
+    context, config: {}, changed: new Set(), settingRows: [],
     info: h('div', {}), editable: h('div', { class: 'card setting-list' }), groups: h('div', { class: 'stack' }),
   };
   container.replaceChildren(

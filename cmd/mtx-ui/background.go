@@ -13,10 +13,10 @@ import (
 
 // Intervals of the background maintenance loops.
 const (
-	channelReconcileInterval = time.Minute
-	sessionSweepInterval     = time.Minute
-	auditPruneInterval       = 24 * time.Hour
-	auditRetention           = 180 * 24 * time.Hour
+	reapplyInterval      = time.Minute
+	sessionSweepInterval = time.Minute
+	auditPruneInterval   = 24 * time.Hour
+	auditRetention       = 180 * 24 * time.Hour
 )
 
 // runBackground runs the event hub and the maintenance loops until ctx ends.
@@ -29,8 +29,8 @@ func runBackground(ctx context.Context, st *stack, logger *slog.Logger) {
 	}()
 	go func() {
 		defer loops.Done()
-		every(ctx, channelReconcileInterval, func(ctx context.Context) {
-			reconcileChannels(ctx, st.api, logger)
+		every(ctx, reapplyInterval, func(ctx context.Context) {
+			reapplyConfig(ctx, st.api, logger)
 		})
 	}()
 	go func() {
@@ -62,16 +62,19 @@ func every(ctx context.Context, interval time.Duration, step func(context.Contex
 	}
 }
 
-// reconcileChannels restores MediaMTX path configs that MediaMTX lost on restart.
-func reconcileChannels(ctx context.Context, api *httpapi.Server, logger *slog.Logger) {
-	added, err := api.ReconcileChannels(ctx)
+// reapplyConfig writes back the MediaMTX settings that mtx-ui changed and MediaMTX has since lost.
+func reapplyConfig(ctx context.Context, api *httpapi.Server, logger *slog.Logger) {
+	report, err := api.ReapplyConfig(ctx)
 	if err != nil {
-		logger.Error("reconciling channels failed", "error", err)
+		logger.Error("reapplying MediaMTX config failed", "error", err)
 		return
 	}
-	if added > 0 {
-		logger.Info("restored MediaMTX path configs", "count", added)
+	if !report.Changed() {
+		return
 	}
+	logger.Info("reapplied MediaMTX config",
+		"globalKeys", report.GlobalKeys, "pathDefaultKeys", report.PathDefaultKeys,
+		"pathsAdded", report.PathsAdded, "pathsPatched", report.PathsPatched)
 }
 
 // sweepSessions deletes expired sessions and pending flows.

@@ -23,6 +23,7 @@ export default defineConfig({
           { text: 'Getting started', link: '/guide/getting-started' },
           { text: 'Docker', link: '/guide/docker' },
           { text: 'Connect MediaMTX', link: '/guide/connect-mediamtx' },
+          { text: 'Existing MediaMTX settings', link: '/guide/existing-config' },
           { text: 'Codecs that work', link: '/guide/codecs' },
           { text: 'Users and streaming passwords', link: '/guide/users' },
           { text: 'HTTPS', link: '/guide/https' },

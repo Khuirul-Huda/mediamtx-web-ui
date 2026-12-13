@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"errors"
 	"net/url"
 	"regexp"
@@ -22,20 +23,22 @@ var channelPathPattern = regexp.MustCompile(`^[A-Za-z0-9_.~-]+(/[A-Za-z0-9_.~-]+
 
 // channelBody is the JSON body of POST /channels.
 type channelBody struct {
-	Name        string `json:"name"`
-	Path        string `json:"path"`
-	Source      string `json:"source"`
-	Description string `json:"description"`
-	Record      bool   `json:"record"`
+	Name        string                     `json:"name"`
+	Path        string                     `json:"path"`
+	Source      string                     `json:"source"`
+	Description string                     `json:"description"`
+	Record      bool                       `json:"record"`
+	Extra       map[string]json.RawMessage `json:"extra"`
 }
 
 // channelPatch is the JSON body of PATCH /channels/{id}; absent fields keep their value.
 type channelPatch struct {
-	Name        *string `json:"name"`
-	Path        *string `json:"path"`
-	Source      *string `json:"source"`
-	Description *string `json:"description"`
-	Record      *bool   `json:"record"`
+	Name        *string                    `json:"name"`
+	Path        *string                    `json:"path"`
+	Source      *string                    `json:"source"`
+	Description *string                    `json:"description"`
+	Record      *bool                      `json:"record"`
+	Extra       map[string]json.RawMessage `json:"extra"` // nil when absent; {} clears the extras
 }
 
 // channel returns the channel described by the create body.

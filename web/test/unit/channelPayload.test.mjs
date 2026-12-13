@@ -36,3 +36,23 @@ test('a new channel sends source only when one was given', () => {
   assert.deepEqual(createBody(base), { name: 'Garage', path: 'cam/garage', description: '', record: false });
   assert.deepEqual(createBody({ ...base, source: 'rtsp://x' }).source, 'rtsp://x');
 });
+
+test('changing only the extra settings sends only extra in the patch', () => {
+  const saved = { ...SAVED, extra: { maxReaders: 2 } };
+  const values = { ...channelValues(saved), extra: { maxReaders: 4 } };
+
+  assert.deepEqual(changedFields(channelValues(saved), values), { extra: { maxReaders: 4 } });
+});
+
+test('unchanged extra settings are not sent in a patch', () => {
+  const saved = { ...SAVED, extra: { maxReaders: 2 } };
+
+  assert.deepEqual(changedFields(channelValues(saved), channelValues(saved)), {});
+});
+
+test('a new channel sends extra only when some were given', () => {
+  const base = { name: 'Garage', path: 'cam/garage', source: 'rtsp://x', description: '', record: false, extra: {} };
+
+  assert.equal('extra' in createBody(base), false);
+  assert.deepEqual(createBody({ ...base, extra: { runOnInit: 'id' } }).extra, { runOnInit: 'id' });
+});

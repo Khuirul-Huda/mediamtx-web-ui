@@ -63,17 +63,6 @@ func TestChannelCreateUnmanagedChannelSkipsMediaMTX(t *testing.T) {
 	}
 }
 
-func TestChannelCreatePatchesExistingPathConfig(t *testing.T) {
-	fake := &mediaFakeMTX{configs: map[string]json.RawMessage{"front": json.RawMessage(`{"record":true}`)}}
-	s := newMediaServer(t, fake)
-
-	createChannelViaAPI(t, s, `{"name":"Front","path":"front","source":"publisher"}`)
-
-	if !reflect.DeepEqual(fake.configCalls, []string{"patch:front"}) {
-		t.Errorf("config calls = %v, want patch:front", fake.configCalls)
-	}
-}
-
 func TestChannelCreateCompensatesAddedConfigWhenStoreConflicts(t *testing.T) {
 	fake := &mediaFakeMTX{}
 	s := newMediaServer(t, fake)
@@ -131,7 +120,7 @@ func TestChannelUpdateMovesManagedPathConfig(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body %s)", rec.Code, rec.Body.String())
 	}
-	want := []string{"add:front", "delete:front", "add:front2"}
+	want := []string{"add:front", "add:front2", "delete:front"}
 	if !reflect.DeepEqual(fake.configCalls, want) {
 		t.Errorf("config calls = %v, want %v", fake.configCalls, want)
 	}
@@ -218,20 +207,20 @@ func TestChannelAuditDetailOmitsURLCredentialsAndQuery(t *testing.T) {
 	}
 }
 
-func TestReconcileChannelsAddsOnlyMissingConfigs(t *testing.T) {
-	fake := &mediaFakeMTX{configs: map[string]json.RawMessage{"kept": json.RawMessage(`{}`)}}
+func TestReapplyConfigAddsOnlyMissingPaths(t *testing.T) {
+	fake := &mediaFakeMTX{configs: map[string]json.RawMessage{"kept": json.RawMessage(`{"source":"publisher","record":false}`)}}
 	s := newMediaServer(t, fake)
 	seedChannel(t, s, store.Channel{Name: "Kept", Path: "kept", Source: "publisher", Managed: true})
 	seedChannel(t, s, store.Channel{Name: "Lost", Path: "lost", Source: "publisher", Managed: true})
 	seedChannel(t, s, store.Channel{Name: "Plain", Path: "plain"})
 
-	added, err := s.ReconcileChannels(context.Background())
+	report, err := s.ReapplyConfig(context.Background())
 
 	if err != nil {
-		t.Fatalf("reconcile: %v", err)
+		t.Fatalf("reapply: %v", err)
 	}
-	if added != 1 || !reflect.DeepEqual(fake.configCalls, []string{"add:lost"}) {
-		t.Errorf("added %d with calls %v, want 1 and add:lost only", added, fake.configCalls)
+	if report.PathsAdded != 1 || !reflect.DeepEqual(fake.configCalls, []string{"add:lost"}) {
+		t.Errorf("report %+v with calls %v, want one path added (lost) and nothing else", report, fake.configCalls)
 	}
 }
 

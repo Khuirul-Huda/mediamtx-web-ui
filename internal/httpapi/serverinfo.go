@@ -4,12 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
-	"io"
 	"net/http"
-	"slices"
-	"strings"
 	"time"
 
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/promtext"
@@ -54,18 +49,6 @@ type metricsDetail struct {
 	Readers       float64 `json:"readers"`
 }
 
-// configPatchSpec describes one partial config PATCH: its audit action and the call that applies it.
-type configPatchSpec struct {
-	action string
-	apply  func(ctx context.Context, patch json.RawMessage) error
-}
-
-// configPatch is a validated partial config body.
-type configPatch struct {
-	raw  json.RawMessage
-	keys []string
-}
-
 // configList is the body of GET /server/config/paths, every item with its secrets masked.
 type configList struct {
 	Items []any `json:"items"`
@@ -95,12 +78,6 @@ func (s *Server) handleGlobalConfig(w http.ResponseWriter, r *http.Request) {
 	writeRedactedJSON(w, raw)
 }
 
-// handleGlobalConfigPatch answers PATCH /server/config/global.
-func (s *Server) handleGlobalConfigPatch(w http.ResponseWriter, r *http.Request) {
-	spec := configPatchSpec{action: "config.global", apply: s.cfg.MTX.PatchGlobalConfig}
-	s.applyConfigPatch(w, r, spec)
-}
-
 // handlePathDefaults answers GET /server/config/path-defaults with every secret masked.
 func (s *Server) handlePathDefaults(w http.ResponseWriter, r *http.Request) {
 	raw, err := s.cfg.MTX.PathDefaults(r.Context())
@@ -109,12 +86,6 @@ func (s *Server) handlePathDefaults(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeRedactedJSON(w, raw)
-}
-
-// handlePathDefaultsPatch answers PATCH /server/config/path-defaults.
-func (s *Server) handlePathDefaultsPatch(w http.ResponseWriter, r *http.Request) {
-	spec := configPatchSpec{action: "config.pathdefaults", apply: s.cfg.MTX.PatchPathDefaults}
-	s.applyConfigPatch(w, r, spec)
 }
 
 // handlePathConfigs answers GET /server/config/paths with every path config, secrets masked.
@@ -152,25 +123,6 @@ func writeInvalidAnswer(w http.ResponseWriter, err error) {
 	writeError(w, http.StatusBadGateway, "MediaMTX answered with invalid JSON")
 }
 
-// applyConfigPatch validates a partial config body, forwards it and audits the key names.
-func (s *Server) applyConfigPatch(w http.ResponseWriter, r *http.Request, spec configPatchSpec) {
-	patch, err := readConfigPatch(w, r)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	if err := checkPatchKeys(patch.keys); err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	if err := spec.apply(r.Context(), patch.raw); err != nil {
-		writeMTXError(w, err)
-		return
-	}
-	s.audit(r, auditEvent{Action: spec.action, Outcome: "ok", Detail: patch.keys})
-	w.WriteHeader(http.StatusNoContent)
-}
-
 // metricsSummary reads MediaMTX's metrics; a failure leaves the summary unavailable.
 func (s *Server) metricsSummary(ctx context.Context) metricsView {
 	body, err := s.cfg.MTX.Metrics(ctx)
@@ -189,37 +141,4 @@ func (s *Server) metricsSummary(ctx context.Context) metricsView {
 		Paths:         len(promtext.Filter(samples, metricPaths)),
 		Readers:       promtext.Sum(samples, metricReaders),
 	}}
-}
-
-// readConfigPatch reads a size-limited body that must be a JSON object and lists its keys sorted.
-func readConfigPatch(w http.ResponseWriter, r *http.Request) (configPatch, error) {
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxJSONBody))
-	if err != nil {
-		return configPatch{}, errors.New("request body is too large or unreadable")
-	}
-	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(body, &fields); err != nil || fields == nil {
-		return configPatch{}, errors.New("body must be a JSON object")
-	}
-	keys := make([]string, 0, len(fields))
-	for key := range fields {
-		keys = append(keys, key)
-	}
-	slices.Sort(keys)
-	return configPatch{raw: body, keys: keys}, nil
-}
-
-// checkPatchKeys refuses the first key that only mediamtx.yml may change.
-func checkPatchKeys(keys []string) error {
-	for _, key := range keys {
-		if isYAMLOnlyKey(key) {
-			return fmt.Errorf("%s can only be changed in mediamtx.yml", key)
-		}
-	}
-	return nil
-}
-
-// isYAMLOnlyKey reports whether a config key controls authentication, the API or the path list.
-func isYAMLOnlyKey(key string) bool {
-	return strings.HasPrefix(key, "auth") || strings.HasPrefix(key, "api") || key == "pathDefaults" || key == "paths"
 }

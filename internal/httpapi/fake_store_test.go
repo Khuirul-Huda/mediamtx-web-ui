@@ -88,3 +88,22 @@ func (f *fakeStore) UpdateChannel(context.Context, store.Channel) (store.Channel
 
 // DeleteChannel is unused by the auth and admin routes.
 func (f *fakeStore) DeleteChannel(context.Context, int64) error { return nil }
+
+// PutOverlay does nothing; the overlay tests use a real store.
+func (f *fakeStore) PutOverlay(context.Context, store.OverlayEntry) error { return nil }
+
+// OverlayEntry answers ErrNotFound; the overlay tests use a real store.
+func (f *fakeStore) OverlayEntry(context.Context, string, string, string) (store.OverlayEntry, error) {
+	return store.OverlayEntry{}, store.ErrNotFound
+}
+
+// OverlayEntries returns no entries; the overlay tests use a real store.
+func (f *fakeStore) OverlayEntries(context.Context, string, string) ([]store.OverlayEntry, error) {
+	return nil, nil
+}
+
+// DeleteOverlayEntry does nothing; the overlay tests use a real store.
+func (f *fakeStore) DeleteOverlayEntry(context.Context, string, string, string) error { return nil }
+
+// DeleteOverlayPath does nothing; the overlay tests use a real store.
+func (f *fakeStore) DeleteOverlayPath(context.Context, string) error { return nil }

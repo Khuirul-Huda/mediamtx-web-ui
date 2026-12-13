@@ -115,6 +115,9 @@ func (s *Server) routes(callbacks *http.ServeMux) http.Handler {
 	need(admin, "GET /api/v1/server/config/path-defaults", s.handlePathDefaults)
 	need(admin, "PATCH /api/v1/server/config/path-defaults", s.handlePathDefaultsPatch)
 	need(admin, "GET /api/v1/server/config/paths", s.handlePathConfigs)
+	need(admin, "DELETE /api/v1/server/config/global/{key}", s.handleGlobalConfigRestore)
+	need(admin, "DELETE /api/v1/server/config/path-defaults/{key}", s.handlePathDefaultsRestore)
+	need(admin, "GET /api/v1/server/config/overlay", s.handleOverlay)
 
 	mux.Handle("/api/", s.api(s.handleNotFound))
 	mux.Handle("/", s.static)

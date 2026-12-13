@@ -18,7 +18,8 @@ const notFound = (what) => reply(NOT_FOUND, { error: `${what} not found` });
 
 function channel(id, { name, path, ...extra }) {
   return { id, name, path, source: extra.source ?? null, description: extra.description ?? '', record: extra.record ?? false,
-    managed: Boolean(extra.source || extra.record), createdAt: '2026-06-01T08:00:00Z', updatedAt: '2026-06-01T08:00:00Z' };
+    managed: Boolean(extra.source || extra.record), extra: extra.extra ?? {},
+    createdAt: '2026-06-01T08:00:00Z', updatedAt: '2026-06-01T08:00:00Z' };
 }
 
 function pathItem(name, chan, extra = {}) {
