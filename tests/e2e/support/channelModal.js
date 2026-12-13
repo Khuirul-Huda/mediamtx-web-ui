@@ -7,6 +7,8 @@ export class ChannelModal {
         this.host = page.locator('#modalHost');
         this.path = page.locator('#modalPath');
         this.forceMp4 = page.locator('#modalFormatToggle');
+        this.closeButton = page.locator('#closeModalBtn');
+        this.subtitle = page.locator('#modalSubtitle');
         this.connectionStatus = page.locator('#connectionStatus');
         this.saveButton = this.root.getByRole('button', { name: /(Save|Update) Channel/ });
         this.testConnectionButton = this.root.getByRole('button', { name: 'Test Connection' });

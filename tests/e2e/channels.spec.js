@@ -153,6 +153,7 @@ test.describe('the channel dialog', () => {
         ['Escape', (app) => app.page.keyboard.press('Escape')],
         ['a click on the backdrop', (app) => app.channels.modal.root.click({ position: { x: 4, y: 4 } })],
         ['Cancel', (app) => app.channels.modal.cancelButton.click()],
+        ['the close button in the corner', (app) => app.channels.modal.closeButton.click()],
     ]) {
         test(`closes without saving on ${how}`, async ({ app }) => {
             await app.open();
