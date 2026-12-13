@@ -122,7 +122,7 @@ func isCompressible(ext string) bool {
 // gzipBytes returns raw compressed as gzip.
 func gzipBytes(raw []byte) ([]byte, error) {
 	var buf bytes.Buffer
-	zw, err := gzip.NewWriterLevel(&buf, gzip.BestCompression)
+	zw, err := gzip.NewWriterLevel(&buf, gzip.DefaultCompression)
 	if err != nil {
 		return nil, err
 	}

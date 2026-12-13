@@ -22,7 +22,10 @@ func startServe(t *testing.T, cfg settings) {
 	t.Cleanup(func() {
 		cancel()
 		select {
-		case <-done:
+		case err := <-done:
+			if err != nil {
+				t.Errorf("serve returned an error: %v", err)
+			}
 		case <-time.After(shutdownWait):
 			t.Error("serve did not return after its context ended")
 		}
