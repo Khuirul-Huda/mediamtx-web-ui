@@ -5,6 +5,29 @@
 The first version after the single-file original. It fixes the bugs found in a review, adds tests for everything it
 touches, and splits the code into layers (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 
+### Added: mtx-ui
+
+A single Go binary that serves a full web UI for MediaMTX and the JSON API behind it. Setup, options and the
+security model are in [docs/MTX-UI.md](docs/MTX-UI.md), and the API is in [docs/API.md](docs/API.md).
+
+- **Pages:** Watch (live over WHEP and recordings on a day timeline), Paths with managed channels, Clients,
+  Storage, Users, Audit log, Server settings and Account. They work on phones and desktops.
+- **Sign-in with OPAQUE (RFC 9807):** the password never leaves the browser. Argon2id runs in a WebAssembly worker.
+  Admins invite users with one-time links, and `mtx-ui users reset` recovers a lost admin.
+- **Transport:** TLS 1.3 only, with the hybrid post-quantum key exchange X25519MLKEM768 preferred. You can give
+  your own certificate or let it make a self-signed one.
+- **Strict defaults:**
+  - `__Host-` session cookies; a CSP without inline code; cross-origin protection.
+  - Per-IP rate limits and per-user lockout.
+  - Secrets masked in every view.
+  - Refuses to listen beyond loopback without sign-in or TLS unless told to.
+- **MediaMTX authentication through mtx-ui accounts** (`authMethod: http`). Each user can create a streaming
+  password.
+- **Releases** for linux, darwin and windows on amd64 and arm64, with `checksums.sha256` and build-provenance
+  attestations. They are built from a release or pre-release.
+- **Tests against a real MediaMTX** in CI and before every release: OPAQUE setup and sign-in, stream publish and
+  read through the auth callback, playback and the API client.
+
 ### Fixed
 
 - **Channel names and paths are shown as text.** A name such as `<img src=x onerror=…>` ran script and one with a

@@ -5,6 +5,24 @@ channels in one place. It runs entirely in the browser: pick a channel, pick a d
 
 ![Screenshot](./.github/image.png)
 
+## mtx-ui: the full web UI (new in 1.1)
+
+Version 1.1 adds `mtx-ui`, a single Go binary that serves a complete web UI for MediaMTX and is ready to sign
+in to:
+
+- **Watch:** live video over WebRTC, and recordings on a day timeline with continuous spans.
+- **Paths and channels**, **connected clients** (with kick), **storage per path**, **users and roles**, an
+  **audit log**, and **MediaMTX server settings**.
+- **Sign-in where the password never leaves the browser** (OPAQUE, RFC 9807), sessions in strict cookies, and
+  TLS 1.3 with the hybrid post-quantum key exchange X25519MLKEM768.
+- **MediaMTX logins through mtx-ui accounts**: cameras and players use a per-user streaming password.
+
+Download it from the releases page. To set it up, see [docs/MTX-UI.md](docs/MTX-UI.md), which covers the
+MediaMTX config, options, the security model and its limits. The API is described in [docs/API.md](docs/API.md).
+
+The rest of this README describes the original single-page playlist, which is still in this repository and
+still works on its own.
+
 ## Features
 
 - **Several channels.** Each has a name, a server address and a stream path, and is saved in the browser.
