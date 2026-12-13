@@ -6,7 +6,7 @@ toolchain go1.27.5
 
 require (
 	github.com/bytemare/opaque v0.18.0
-	modernc.org/sqlite v1.63.0
+	modernc.org/sqlite v1.64.0
 )
 
 require (
