@@ -16,7 +16,9 @@
     "test:e2e": "playwright test",
     "test:coverage": "node --test --experimental-test-coverage \"tests/unit/**/*.test.js\"",
     "build:wasm": "sh scripts/build-wasm.sh",
-    "test:wasm": "node --test \"web/test/**/*.test.mjs\""
+    "test:wasm": "node --test \"web/test/**/*.test.mjs\"",
+    "test:web:unit": "node --test \"web/test/unit/**/*.test.mjs\"",
+    "test:web:e2e": "playwright test -c web/playwright.config.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0"
