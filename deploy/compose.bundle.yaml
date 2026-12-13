@@ -1,0 +1,72 @@
+# mtx-ui and MediaMTX 1.22.1 together, on a private bridge network (the secondary setup).
+# Start: MTXUI_MTX_PASS='a-long-random-password' docker compose -f deploy/compose.bundle.yaml up -d
+# Open https://<this machine>:8080 and accept the self-signed certificate once (see docs/guide/docker.md).
+name: mtx-ui-bundle
+
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:1.22.1
+    restart: unless-stopped
+    command: ["/mediamtx.yml"]
+    # Settings for MediaMTX; mtx-ui sees them only through the API and the auth callback.
+    configs:
+      - source: mediamtx_config
+        target: /mediamtx.yml
+    # The image has no shell and no curl, so this service has no health check of its own.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      # RTSP for cameras and publishers. Each publish is checked by mtx-ui first.
+      - "8554:8554"
+    networks:
+      bundle:
+        # A fixed address, so mtx-ui can allow only this container to call its callback.
+        ipv4_address: 172.30.0.10
+
+  mtx-ui:
+    image: ghcr.io/khuirul-huda/mediamtx-web-ui:latest
+    restart: unless-stopped
+    depends_on:
+      - mediamtx
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    environment:
+      MTXUI_MTX_USER: mtx-ui
+      MTXUI_MTX_PASS: ${MTXUI_MTX_PASS:?set MTXUI_MTX_PASS to the MediaMTX service password}
+      # The web UI listens on all addresses, with HTTPS (self-signed unless you set a certificate below).
+      MTXUI_LISTEN: ":8080"
+      MTXUI_TLS_SELF_SIGNED: "true"
+      # Real certificate instead: mount it and set these two (and drop MTXUI_TLS_SELF_SIGNED).
+      # MTXUI_TLS_CERT: /run/certs/fullchain.pem
+      # MTXUI_TLS_KEY: /run/certs/privkey.pem
+      # MediaMTX on the bundle network, by service name.
+      MTXUI_MTX_API: http://mediamtx:9997
+      MTXUI_MTX_PLAYBACK: http://mediamtx:9996
+      MTXUI_MTX_WEBRTC: http://mediamtx:8889
+      MTXUI_MTX_METRICS: http://mediamtx:9998
+      # The callback listener must be reachable from MediaMTX, so it listens on the bundle network,
+      # and only the MediaMTX address above may call it.
+      MTXUI_CALLBACK_LISTEN: "0.0.0.0:9180"
+      MTXUI_AUTH_CALLBACK_FROM: "172.30.0.10/32"
+    ports:
+      # Only the HTTPS web UI is published. Port 9180 stays on the bundle network.
+      - "8080:8080"
+    volumes:
+      - mtx-ui-data:/data
+    networks:
+      bundle:
+        ipv4_address: 172.30.0.20
+
+configs:
+  mediamtx_config:
+    file: ./mediamtx.yml
+
+networks:
+  bundle:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  mtx-ui-data:

@@ -4,9 +4,17 @@
 
 import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
-import { showToast, updateStatusUI } from '../utils/uiUtils.js';
-import { renderChannels } from '../services/channelService.js';
-import { fetchRecordings } from '../services/recordingService.js';
+import channelStore from '../state/channels.js';
+import { validateChannelInput, validateConnectionInput } from '../core/channelValidation.js';
+import { dayBounds } from '../core/dateRange.js';
+import { html } from '../core/html.js';
+import { listRecordings } from '../core/mediamtxApi.js';
+import { countOf } from '../core/plural.js';
+import { describeError } from '../core/errorMessages.js';
+import { showToast } from './toast.js';
+
+const VALIDATION_TOAST_TITLE = 'Check the channel';
+const CONNECTION_FAILED_TOAST_TITLE = 'Connection test failed';
 
 // Open channel modal
 export function openChannelModal(channelId = null) {
@@ -14,7 +22,7 @@ export function openChannelModal(channelId = null) {
     
     if (channelId) {
         // Edit mode
-        const channel = appState.channels.find(ch => ch.id === channelId);
+        const channel = channelStore.channels.find(ch => ch.id === channelId);
         if (!channel) return;
         
         DOM.modalTitle.textContent = 'Edit Channel';
@@ -45,54 +53,49 @@ export function closeChannelModal() {
     appState.editingChannelId = null;
 }
 
+// What the status box under the form looks like in each state of a connection test
+const CONNECTION_STATUS_STYLES = {
+    testing: 'p-3 rounded-lg border border-blue-500/20 bg-blue-500/10',
+    success: 'p-3 rounded-lg border border-emerald-500/20 bg-emerald-500/10',
+    failure: 'p-3 rounded-lg border border-red-500/20 bg-red-500/10',
+};
+
+function showConnectionStatus(style, markup) {
+    DOM.connectionStatus.className = style;
+    DOM.connectionStatusText.innerHTML = markup;
+}
+
 // Test connection to MediaMTX server
 export async function testConnection() {
-    const host = DOM.modalHost.value.trim();
-    const path = DOM.modalPath.value.trim();
-    
-    if (!host || !path) {
-        showToast('Validation Error', 'Please fill in all required fields', 'error');
+    const checked = validateConnectionInput({ host: DOM.modalHost.value, path: DOM.modalPath.value });
+    if (checked.error) {
+        showToast(VALIDATION_TOAST_TITLE, checked.error, 'error');
         return;
     }
-    
-    DOM.connectionStatus.classList.remove('hidden');
-    DOM.connectionStatus.className = 'p-3 rounded-lg border border-blue-500/20 bg-blue-500/10';
-    DOM.connectionStatusText.innerHTML = '<div class="loader-small inline-block mr-2"></div>Testing connection...';
+
+    showConnectionStatus(CONNECTION_STATUS_STYLES.testing, '<div class="loader-small inline-block mr-2"></div>Testing connection...');
     DOM.testConnectionBtn.disabled = true;
-    
+
     const startTime = performance.now();
-    
+
     try {
-        const now = new Date();
-        const start = new Date(now);
-        start.setHours(0, 0, 0, 0);
-        const end = new Date(now);
-        end.setHours(23, 59, 59, 999);
-        
-        const cleanHost = host.endsWith('/') ? host.slice(0, -1) : host;
-        const url = `${cleanHost}/list?path=${encodeURIComponent(path)}&start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`;
-        
-        const response = await fetch(url);
+        const recordings = await listRecordings(checked.values, dayBounds(new Date()));
         const latency = Math.round(performance.now() - startTime);
-        
-        if (response.status === 404) {
-            // 404 is acceptable (no recordings)
-            DOM.connectionStatus.className = 'p-3 rounded-lg border border-emerald-500/20 bg-emerald-500/10';
-            DOM.connectionStatusText.innerHTML = `<i class="fa-solid fa-check text-emerald-400 mr-2"></i>Connection successful! (${latency}ms) - No recordings found for today`;
-        } else if (response.ok) {
-            const data = await response.json();
-            DOM.connectionStatus.className = 'p-3 rounded-lg border border-emerald-500/20 bg-emerald-500/10';
-            DOM.connectionStatusText.innerHTML = `<i class="fa-solid fa-check text-emerald-400 mr-2"></i>Connection successful! (${latency}ms) - Found ${data.length} recordings`;
-        } else {
-            throw new Error('Connection failed');
-        }
-        
+
+        const found = recordings.length === 0 ? 'No recordings found for today' : `Found ${countOf(recordings.length, 'recording')}`;
+        showConnectionStatus(
+            CONNECTION_STATUS_STYLES.success,
+            `<i class="fa-solid fa-check text-emerald-400 mr-2"></i>Connection successful! (${latency}ms) - ${found}`,
+        );
         showToast('Connection Test', `Server responded in ${latency}ms`, 'success');
     } catch (error) {
         console.error(error);
-        DOM.connectionStatus.className = 'p-3 rounded-lg border border-red-500/20 bg-red-500/10';
-        DOM.connectionStatusText.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-red-400 mr-2"></i>Connection failed. Check host URL and CORS settings.';
-        showToast('Connection Failed', 'Unable to reach MediaMTX server', 'error');
+        const { title, hint } = describeError(error);
+        showConnectionStatus(
+            CONNECTION_STATUS_STYLES.failure,
+            html`<i class="fa-solid fa-triangle-exclamation text-red-400 mr-2"></i><span class="font-medium">${title}</span> ${hint}`,
+        );
+        showToast(CONNECTION_FAILED_TOAST_TITLE, title, 'error');
     } finally {
         DOM.testConnectionBtn.disabled = false;
     }
@@ -102,61 +105,30 @@ export async function testConnection() {
 export function saveChannel(e) {
     e.preventDefault();
     
-    const name = DOM.modalChannelName.value.trim();
-    const host = DOM.modalHost.value.trim().replace(/\/$/, '');
-    const path = DOM.modalPath.value.trim();
-    const useMp4 = DOM.modalFormatToggle.checked;
-    
-    if (!name || !host || !path) {
-        showToast('Validation Error', 'All fields are required', 'error');
+    const otherChannels = channelStore.channels.filter(ch => ch.id !== appState.editingChannelId);
+    const checked = validateChannelInput({
+        name: DOM.modalChannelName.value,
+        host: DOM.modalHost.value,
+        path: DOM.modalPath.value
+    }, otherChannels);
+    if (checked.error) {
+        showToast(VALIDATION_TOAST_TITLE, checked.error, 'error');
         return;
     }
-    
+
+    const { name, host, path } = checked.values;
+    const useMp4 = DOM.modalFormatToggle.checked;
+
     if (appState.editingChannelId) {
         // Update existing channel
-        appState.updateChannel(appState.editingChannelId, {
-            name: name,
-            host: host,
-            path: path,
-            useMp4: useMp4
-        });
+        channelStore.update(appState.editingChannelId, { name, host, path, useMp4 });
         showToast('Channel Updated', `${name} has been updated`, 'success');
     } else {
-        // Check duplicate name
-        if (appState.channels.some(ch => ch.name === name)) {
-            showToast('Duplicate Name', 'A channel with this name already exists', 'error');
-            return;
-        }
-        
-        // Create new channel
-        const newChannel = {
-            id: Date.now().toString(),
-            name: name,
-            host: host,
-            path: path,
-            useMp4: useMp4
-        };
-        
-        appState.addChannel(newChannel);
+        channelStore.add({ name, host, path, useMp4 });
         showToast('Channel Added', `${name} has been created`, 'success');
-        
-        // Auto-select if it's the first channel
-        if (appState.channels.length === 1) {
-            // Import selectChannel dynamically to avoid circular dependency
-            import('../services/channelService.js').then(({ selectChannel }) => {
-                selectChannel(newChannel.id);
-            });
-        }
     }
-    
-    renderChannels();
+
     closeChannelModal();
-    
-    // If we edited the current channel, refresh recordings
-    if (appState.editingChannelId === appState.currentChannelId) {
-        updateStatusUI();
-        fetchRecordings();
-    }
 }
 
 // Initialize modal event listeners

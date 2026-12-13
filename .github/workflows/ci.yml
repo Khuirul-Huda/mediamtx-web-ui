@@ -1,0 +1,205 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  legacy-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci
+
+      # The version of the browser is the one @playwright/test is pinned to in package-lock.json
+      - run: npx playwright install --with-deps chromium
+
+      - run: npm run test:unit
+
+      - run: npm run test:e2e
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - run: sh scripts/build-wasm.sh
+
+      - name: Check formatting
+        run: test -z "$(gofmt -l $(git ls-files '*.go'))"
+
+      - name: Vet
+        run: go vet $(go list ./... | grep -v /cmd/opaque-wasm)
+
+      - name: Vet WebAssembly module
+        run: GOOS=js GOARCH=wasm go vet ./cmd/opaque-wasm
+
+      - name: Test
+        run: go test -race -count=1 ./...
+
+      # Scan with the toolchain go.mod names (go env GOVERSION inside the module), not the
+      # one setup-go installed from the go line: that one lacks the toolchain's stdlib fixes.
+      - name: Vulnerability check
+        run: GOTOOLCHAIN="$(go env GOVERSION)" go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+      - name: Build binary
+        run: go build -o "$RUNNER_TEMP/mtx-ui" ./cmd/mtx-ui
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      # pipefail makes a failed download fail this step instead of leaving the path empty,
+      # which would silently skip the MediaMTX tests.
+      - name: Fetch MediaMTX
+        run: |
+          set -o pipefail
+          BIN=$(sh scripts/fetch-mediamtx.sh | tail -n1)
+          test -x "$BIN"
+          echo "MTXUI_MEDIAMTX_BIN=$BIN" >> "$GITHUB_ENV"
+
+      - run: sh scripts/build-wasm.sh
+
+      - name: Run tests against real MediaMTX
+        run: go test -count=1 -run 'TestReal' -v ./...
+
+      - name: MediaMTX hooks, API and existing-config facts
+        run: go test -count=1 ./internal/compat/mtxexec/ ./internal/compat/mtxapi/
+
+      - name: Codec matrix
+        run: go test -tags codecmatrix -count=1 -timeout 20m ./internal/compat/codecs/
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps chromium
+
+      - name: Browser tests against the real stack
+        run: npm run test:real:e2e
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - run: npm ci
+
+      - name: Build the docs site
+        run: npm run docs:build
+
+      - run: npm run build:wasm
+
+      - run: npm run test:wasm
+
+      - run: npm run test:web:unit
+
+      - run: npx playwright install --with-deps chromium
+
+      - run: npm run test:web:e2e
+
+  # Runs the real-MediaMTX tests against each MediaMTX version in docs/guide/compatibility.md.
+  # A version that lacks an API route skips exactly the tests that need it, through its include
+  # entry; the docs name each skipped test and the reason.
+  mediamtx-versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mediamtx: [v1.22.1, v1.21.4, v1.20.1]
+        include:
+          - mediamtx: v1.21.4
+            compat_skip: 'TestInfoReportsTheReleaseUnderTest|TestInvalidConfigValueIsRejectedWithMediaMTXsMessage'
+          - mediamtx: v1.20.1
+            real_skip: 'TestRealReapplyRestoresChannelAndGlobalChangesAfterRestart|TestRealMediaMTXReportsPublishedPathAndClient|TestRealMediaMTXKickDisconnectsPublisher'
+            compat_skip: 'TestClientsListsTheRTSPAndRTMPPublishersOnTheirPaths|TestConnectionListRoutesAnswerForEveryEnabledProtocol|TestInfoReportsTheReleaseUnderTest|TestInvalidConfigValueIsRejectedWithMediaMTXsMessage|TestKickDisconnectsARealPublisher|TestKickEndpointExistsForEveryConnectionKind|TestPathConfigPatchChangesOnlyTheGivenKey|TestPathConfigRoundTripKeepsEveryKeyWithItsValue|TestPathDefaultsPatchChangesOnlyTheGivenField|TestPathDefaultsPatchKeepsOtherFieldsAndRestartRestoresTheYAMLValue|TestRecordingsListGetPlaybackAndDeleteWorkTogether'
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      # pipefail makes a failed download fail this step instead of leaving the path empty.
+      - name: Fetch MediaMTX ${{ matrix.mediamtx }}
+        env:
+          MEDIAMTX_VERSION: ${{ matrix.mediamtx }}
+        run: |
+          set -o pipefail
+          BIN=$(sh scripts/fetch-mediamtx.sh | tail -n1)
+          test -x "$BIN"
+          echo "MTXUI_MEDIAMTX_BIN=$BIN" >> "$GITHUB_ENV"
+
+      - run: sh scripts/build-wasm.sh
+
+      - name: Real-MediaMTX tests
+        env:
+          REAL_SKIP: ${{ matrix.real_skip }}
+        run: |
+          if [ -n "$REAL_SKIP" ]; then
+            go test -count=1 -v -run 'TestReal' -skip "$REAL_SKIP" ./...
+          else
+            go test -count=1 -v -run 'TestReal' ./...
+          fi
+
+      - name: MediaMTX hooks, API and existing-config facts
+        env:
+          COMPAT_SKIP: ${{ matrix.compat_skip }}
+        run: |
+          if [ -n "$COMPAT_SKIP" ]; then
+            go test -count=1 -v -skip "$COMPAT_SKIP" ./internal/compat/mtxexec/ ./internal/compat/mtxapi/
+          else
+            go test -count=1 -v ./internal/compat/mtxexec/ ./internal/compat/mtxapi/
+          fi

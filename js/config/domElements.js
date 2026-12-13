@@ -3,14 +3,9 @@
 // ============================================
 
 const DOM = {
-    // Settings Form Elements
-    settingsForm: document.getElementById('settingsForm'),
-    hostInput: document.getElementById('hostInput'),
-    pathInput: document.getElementById('pathInput'),
-    formatToggle: document.getElementById('formatToggle'),
-    
     // Playlist Elements
     playlistContainer: document.getElementById('playlistContainer'),
+    refreshBtn: document.getElementById('refreshBtn'),
     itemCountBadge: document.getElementById('itemCountBadge'),
     
     // Player Elements
@@ -19,17 +14,19 @@ const DOM = {
     videoTitle: document.getElementById('videoTitle'),
     videoDuration: document.getElementById('videoDuration'),
     videoUrlDisplay: document.getElementById('videoUrlDisplay'),
+    copyUrlBtn: document.getElementById('copyUrlBtn'),
     downloadBtn: document.getElementById('downloadBtn'),
     downloadText: document.getElementById('downloadText'),
     
     // Status Elements
-    statusDot: document.getElementById('statusDot'),
     currentConfigDisplay: document.getElementById('currentConfigDisplay'),
     lastUpdatedDisplay: document.getElementById('lastUpdated'),
     
     // Filter Elements
     filterStart: document.getElementById('filterStart'),
     filterEnd: document.getElementById('filterEnd'),
+    resetTodayBtn: document.getElementById('resetTodayBtn'),
+    applyFilterBtn: document.getElementById('applyFilterBtn'),
     
     // Channel Elements
     channelsContainer: document.getElementById('channelsContainer'),

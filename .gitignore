@@ -1,0 +1,13 @@
+node_modules/
+test-results/
+playwright-report/
+coverage/
+*.log
+.DS_Store
+web/wasm/*
+!web/wasm/README.md
+.cache/
+
+# VitePress output and cache
+docs/.vitepress/dist/
+docs/.vitepress/cache/

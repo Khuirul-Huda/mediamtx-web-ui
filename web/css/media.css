@@ -1,0 +1,94 @@
+/* Media pages: watch, paths, clients and storage. Colours come from app.css variables.
+   Positions of bars, ticks and the playhead are set from JavaScript (element.style). */
+
+.toolbar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; }
+.list-search { min-height: var(--touch); min-width: 220px; flex: 1; max-width: 360px; box-sizing: border-box; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--card); font: inherit; font-size: 16px; color: var(--ink); }
+.icon-btn { min-width: var(--touch); min-height: var(--touch); border: 0; border-radius: 999px; background: transparent;
+  color: var(--blue-shade); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.check { display: inline-flex; align-items: center; gap: 10px; min-height: var(--touch); font-size: 16px; font-weight: 600; }
+.check input { width: 22px; height: 22px; margin: 0; }
+.hint { font-size: 14px; color: var(--muted); }
+.rec-dot { display: inline-block; width: 12px; height: 12px; border-radius: 999px; background: var(--denied); box-shadow: 0 0 0 3px #FDE7EA; }
+.paths-table td { vertical-align: middle; }
+.path-name { gap: 2px; }
+.sheet { max-width: 560px; }
+.sheet textarea { min-height: 72px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; }
+.sheet .field textarea { width: 100%; }
+.empty-state { background: var(--card); border-radius: var(--radius); padding: 48px 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.empty-state h2 { margin-top: 8px; }
+.empty-icon { width: 72px; height: 72px; border-radius: 999px; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: center; }
+.empty-icon .f7-icons { font-size: 32px; }
+.span-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.span-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; padding: 8px 0; border-bottom: 1px solid #EFEFF4; }
+.span-info { display: flex; flex-direction: column; gap: 2px; }
+.span-range { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.span-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Watch: channel list beside the player (desktop), stacked on phones */
+.watch-layout { display: flex; gap: 20px; align-items: flex-start; }
+.watch-channels { width: 300px; flex: none; }
+.watch-main { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; gap: 14px; }
+.chan-panel { display: flex; flex-direction: column; gap: 10px; background: var(--card); border-radius: var(--radius); padding: 12px; }
+.chan-search { min-height: var(--touch); box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; }
+.chan-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.chan-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 6px 8px; border-radius: 12px; color: var(--ink); text-decoration: none; }
+.chan-row:hover { background: var(--field); }
+.chan-row[aria-current='true'] { background: var(--blue-soft); }
+.chan-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.chan-name { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chan-meta { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.chan-status.is-online { color: var(--ok); font-weight: 600; }
+.chan-status.is-offline { color: var(--muted); font-weight: 600; }
+.ring { width: 44px; height: 44px; border-radius: 999px; flex: none; display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700; border: 3px solid; box-sizing: border-box; }
+.ring-online { border-color: var(--ok); color: var(--ok); }
+.ring-offline { border-color: #8E8E93; color: var(--muted); }
+.chan-empty { padding: 8px; }
+.mode-switch { display: inline-flex; background: var(--field); border-radius: 999px; padding: 3px; gap: 2px; }
+.mode-choice { min-height: var(--touch); min-width: 110px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent;
+  font: inherit; font-size: 15px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.mode-choice[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.player-caption { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.caption-name { margin: 0; font-size: 22px; font-weight: 700; }
+.caption-path { color: var(--muted); font-size: 14px; }
+.player-frame { position: relative; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #000; }
+.player-video { width: 100%; height: 100%; display: block; background: #000; }
+.panel-host { display: flex; flex-direction: column; gap: 14px; }
+.live-status { margin: 0; font-size: 16px; font-weight: 600; color: var(--ink-2); }
+.rec-status { margin: 0; min-height: 1.4em; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+
+/* Day bar and zoom */
+.day-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.day-title { margin: 0; font-size: 18px; font-weight: 700; flex: 1; min-width: 200px; }
+.day-input { min-height: var(--touch); box-sizing: border-box; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; background: var(--card); }
+.zoom-bar { display: inline-flex; gap: 6px; }
+
+/* Timeline */
+.timeline { display: flex; flex-direction: column; gap: 6px; }
+.timeline-host { display: flex; flex-direction: column; }
+.tl-track { position: relative; height: 48px; border-radius: 12px; background: var(--field); overflow: hidden; cursor: pointer; }
+.tl-bar { position: absolute; top: 8px; bottom: 8px; min-width: 2px; border-radius: 5px; background: var(--blue); }
+.tl-playhead { position: absolute; top: 2px; bottom: 2px; width: 4px; margin-left: -2px; border-radius: 999px; background: var(--ink); box-shadow: 0 0 0 2px #FFFFFF; }
+.tl-ticks { position: relative; height: 20px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tl-tick { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.tl-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); align-items: center; }
+.tl-key { display: inline-flex; align-items: center; gap: 6px; }
+.tl-swatch { width: 14px; height: 10px; border-radius: 3px; display: inline-block; }
+.tl-swatch-recorded { background: var(--blue); }
+.tl-hint { margin-left: auto; }
+
+/* Phones: channels above the player, timeline and list below */
+@media (max-width: 899px) {
+  .watch-layout { flex-direction: column; }
+  .watch-channels { width: 100%; }
+  .mode-switch { width: 100%; }
+  .mode-choice { flex: 1; min-width: 0; }
+  .tl-hint { margin-left: 0; width: 100%; }
+  .chan-list { max-height: 260px; overflow-y: auto; }
+  .page-h .mode-switch { margin-top: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-track, .chan-row { transition: none; }
+}

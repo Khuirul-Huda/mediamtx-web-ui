@@ -4,75 +4,80 @@
 
 import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
-import { showToast, getBlurClass, getLatencyBadgeClass, getLatencyText, updateStatusUI } from '../utils/uiUtils.js';
+import channelStore from '../state/channels.js';
+import { ApiError } from '../core/apiError.js';
+import { html } from '../core/html.js';
+import { hostLabel } from '../core/channelValidation.js';
+import { LatestOnly } from '../core/latestOnly.js';
+import { LATENCY_UNREACHABLE, describeLatency } from '../core/latencyBadge.js';
+import { blurClassFor } from '../core/privacy.js';
+import { probeLatency } from '../core/mediamtxApi.js';
+import { showToast } from '../components/toast.js';
+import { openChannelModal } from '../components/channelModal.js';
+import { resetPlayer } from './playerService.js';
 
-// Measure latency for a channel
-export async function measureLatency(channelId) {
-    const channel = appState.channels.find(ch => ch.id === channelId);
-    if (!channel) return null;
-    
-    const startTime = performance.now();
-    
+// A channel is measured by one probe at a time: measuring it again (it was edited) drops the older probe
+const probes = new Map(); // channel id -> LatestOnly
+
+function probeOf(channelId) {
+    if (!probes.has(channelId)) probes.set(channelId, new LatestOnly());
+    return probes.get(channelId);
+}
+
+// A server that does not answer is a latency of its own kind; anything else that goes wrong is a bug
+const probeOrReportUnreachable = (channel) => async (signal) => {
     try {
-        const now = new Date();
-        const url = `${channel.host}/list?path=${encodeURIComponent(channel.path)}&start=${encodeURIComponent(now.toISOString())}&end=${encodeURIComponent(now.toISOString())}`;
-        
-        await fetch(url);
-        const latency = Math.round(performance.now() - startTime);
-        appState.setChannelLatency(channelId, latency);
-        return latency;
+        return await probeLatency(channel, { signal });
     } catch (error) {
-        appState.setChannelLatency(channelId, -1); // Error
-        return -1;
+        if (error instanceof ApiError) return LATENCY_UNREACHABLE;
+        throw error;
     }
+};
+
+// Measure the latency of a channel and remember it
+async function measureLatency(channelId) {
+    const channel = channelStore.channels.find(ch => ch.id === channelId);
+    if (!channel) return;
+
+    const outcome = await probeOf(channelId).run(probeOrReportUnreachable(channel));
+    if (outcome.stale) return;
+
+    appState.setChannelLatency(channelId, outcome.value);
 }
 
-// Measure latency for all channels
-export async function measureAllLatencies() {
-    for (const channel of appState.channels) {
-        await measureLatency(channel.id);
-    }
-    renderChannels(); // Re-render to show latencies
-}
-
-// Select a channel
-export async function selectChannel(channelId) {
-    appState.setCurrentChannel(channelId);
-    
-    if (!appState.currentChannel) return;
-    
-    renderChannels();
-    updateStatusUI();
-    
-    // Measure latency for the selected channel
+async function measureAndShow(channelId) {
     await measureLatency(channelId);
-    renderChannels(); // Re-render to show updated latency
-    
-    // Import fetchRecordings dynamically to avoid circular dependency
-    const { fetchRecordings } = await import('./recordingService.js');
-    fetchRecordings();
+    renderChannels();
 }
 
-// Delete a channel
-export async function deleteChannel(channelId) {
-    const index = appState.channels.findIndex(ch => ch.id === channelId);
-    if (index === -1) return;
-    
-    const channelName = appState.channels[index].name;
-    
-    if (!confirm(`Delete channel "${channelName}"?\n\nThis action cannot be undone.`)) return;
-    
-    appState.deleteChannel(channelId);
-    
-    updateStatusUI();
-    
-    if (appState.currentChannel) {
-        const { fetchRecordings } = await import('./recordingService.js');
-        fetchRecordings();
-    }
-    
-    renderChannels();
-    showToast('Channel Deleted', `${channelName} has been removed`, 'info');
+// Measure every channel at once and show each result as it comes in, so a server that does not answer
+// holds back no other badge
+export async function measureAllLatencies() {
+    await Promise.all(channelStore.channels.map(channel => measureAndShow(channel.id)));
+}
+
+// Measure the latency for the selected channel
+export async function measureSelectedLatency() {
+    const channelId = channelStore.currentId;
+    if (channelId === null) return;
+
+    await measureAndShow(channelId);
+}
+
+// Delete a channel, after the user confirms
+export function deleteChannel(channelId) {
+    const channel = channelStore.channels.find(ch => ch.id === channelId);
+    if (!channel) return;
+
+    if (!confirm(`Delete channel "${channel.name}"?\n\nThis action cannot be undone.`)) return;
+
+    // Its clip must not keep playing once the channel it belongs to is gone
+    const wasSelected = channelStore.currentId === channelId;
+    channelStore.remove(channelId);
+    appState.clearChannelLatency(channelId);
+    if (wasSelected) resetPlayer();
+
+    showToast('Channel Deleted', `${channel.name} has been removed`, 'info');
 }
 
 // Render channels list
@@ -80,8 +85,9 @@ export function renderChannels() {
     if (!DOM.channelsContainer) return;
     
     DOM.channelsContainer.innerHTML = '';
-    
-    if (appState.channels.length === 0) {
+
+    const channels = channelStore.channels;
+    if (channels.length === 0) {
         DOM.channelsContainer.innerHTML = `
             <div class="text-center py-6 text-gray-500 text-xs">
                 <i class="fa-solid fa-tower-broadcast mb-2 text-2xl block"></i>
@@ -92,16 +98,17 @@ export function renderChannels() {
         return;
     }
     
-    appState.channels.forEach(channel => {
-        const isActive = channel.id === appState.currentChannelId;
+    channels.forEach(channel => {
+        const isActive = channel.id === channelStore.currentId;
         const latency = appState.getChannelLatency(channel.id);
-        const latencyClass = latency !== null ? getLatencyBadgeClass(latency) : 'latency-unknown';
-        const latencyText = latency !== null ? getLatencyText(latency) : '...';
+        const badge = describeLatency(latency);
+        const blur = blurClassFor(appState.privacyMode);
         
         const el = document.createElement('div');
         el.className = `channel-item p-3 rounded-lg mb-2 ${isActive ? 'active' : ''}`;
+        el.dataset.testid = 'channel';
         
-        el.innerHTML = `
+        el.innerHTML = html`
             <div class="flex items-start justify-between gap-2">
                 <div class="flex-1 min-w-0 cursor-pointer" data-channel-id="${channel.id}">
                     <div class="flex items-center gap-2 mb-1">
@@ -109,12 +116,12 @@ export function renderChannels() {
                         <span class="text-sm font-medium ${isActive ? 'text-white' : 'text-gray-300'} truncate">
                             ${channel.name}
                         </span>
-                        <span class="latency-badge ${latencyClass}">
-                            ${latencyText}
+                        <span class="latency-badge ${badge.className}">
+                            ${badge.text}
                         </span>
                     </div>
                     <div class="text-[10px] text-gray-500 font-mono truncate pl-5">
-                        <span class="${getBlurClass()}">${channel.path}</span> @ <span class="${getBlurClass()}">${new URL(channel.host).hostname}</span>
+                        <span class="${blur}">${channel.path}</span> @ <span class="${blur}">${hostLabel(channel.host)}</span>
                     </div>
                 </div>
                 <div class="flex gap-1 flex-shrink-0">
@@ -131,14 +138,13 @@ export function renderChannels() {
         // Click to select channel
         const selectArea = el.querySelector('[data-channel-id]');
         selectArea.addEventListener('click', () => {
-            if (!isActive) selectChannel(channel.id);
+            channelStore.select(channel.id);
         });
-        
-        // Edit button - import modal function dynamically
+
+        // Edit button
         const editBtn = el.querySelector('.edit-channel-btn');
-        editBtn.addEventListener('click', async (e) => {
+        editBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            const { openChannelModal } = await import('../components/channelModal.js');
             openChannelModal(channel.id);
         });
         

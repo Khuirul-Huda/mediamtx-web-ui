@@ -4,47 +4,77 @@
 
 import DOM from '../config/domElements.js';
 import appState from '../state/appState.js';
-import { showToast } from '../utils/uiUtils.js';
+import channelStore from '../state/channels.js';
+import { buildStreamUrl } from '../core/mediamtxUrls.js';
+import { PRIVACY_BLUR_CLASS } from '../core/privacy.js';
+import { showToast } from '../components/toast.js';
+
+// What the player shows before anything is playing (the same texts index.html starts with)
+const IDLE_TITLE = 'Waiting for selection...';
+const IDLE_DURATION = '00s';
+const IDLE_STREAM_URL = '--';
+const DOWNLOAD_DISABLED_CLASSES = ['pointer-events-none', 'opacity-50', 'grayscale'];
+
+// The address of the clip is blurred along with the rest while privacy mode is on
+export function applyPrivacyToStreamUrl() {
+    DOM.videoUrlDisplay.classList.toggle(PRIVACY_BLUR_CLASS, appState.privacyMode);
+}
 
 // Play a video recording
 export function playVideo(item) {
-    const channel = appState.currentChannel;
+    const channel = channelStore.current;
     if (!channel) return;
     
     DOM.playerPlaceholder.style.display = 'none';
     
-    let streamUrl = `${channel.host}/get?path=${encodeURIComponent(channel.path)}&start=${encodeURIComponent(item.start)}&duration=${item.duration}`;
-    
-    if (channel.useMp4) {
-        streamUrl += '&format=mp4';
-    }
-    
+    const streamUrl = buildStreamUrl(channel, item);
     appState.setCurrentStreamUrl(streamUrl);
     
     const recordingDate = new Date(item.start).toLocaleString();
     DOM.videoTitle.innerText = `Recording: ${recordingDate}`;
     DOM.videoDuration.innerText = `${parseFloat(item.duration).toFixed(1)}s`;
     
-    // Apply blur to the URL display - set class BEFORE setting text
-    if (appState.privacyMode) {
-        DOM.videoUrlDisplay.classList.add('privacy-blur');
-    } else {
-        DOM.videoUrlDisplay.classList.remove('privacy-blur');
-    }
+    // The class goes on before the address does, so it is never on screen unblurred
+    applyPrivacyToStreamUrl();
     DOM.videoUrlDisplay.innerText = streamUrl;
     
-    DOM.downloadBtn.classList.remove('pointer-events-none', 'opacity-50', 'grayscale');
-    
+    DOM.downloadBtn.classList.remove(...DOWNLOAD_DISABLED_CLASSES);
+
     DOM.mainPlayer.src = streamUrl;
-    DOM.mainPlayer.type = channel.useMp4 ? 'video/mp4' : 'video/mp4';
     DOM.mainPlayer.play().catch(console.warn);
-    
+
     if (window.innerWidth < 1024) {
         window.scrollTo({
             top: 0,
             behavior: 'smooth'
         });
     }
+}
+
+// Stop the clip and return to the state the page starts in: nothing is loaded, so nothing can be
+// copied or downloaded
+export function resetPlayer() {
+    DOM.mainPlayer.pause();
+    DOM.mainPlayer.removeAttribute('src');
+    DOM.mainPlayer.load();
+
+    DOM.playerPlaceholder.style.display = '';
+    DOM.videoTitle.innerText = IDLE_TITLE;
+    DOM.videoDuration.innerText = IDLE_DURATION;
+    DOM.videoUrlDisplay.innerText = IDLE_STREAM_URL;
+    DOM.videoUrlDisplay.classList.remove(PRIVACY_BLUR_CLASS);
+    DOM.downloadBtn.classList.add(...DOWNLOAD_DISABLED_CLASSES);
+    appState.setCurrentStreamUrl('');
+}
+
+// Put the address of the clip being played on the clipboard
+export function copyStreamUrl() {
+    const streamUrl = appState.currentStreamUrl;
+    if (!streamUrl) return;
+
+    navigator.clipboard.writeText(streamUrl).then(() => {
+        showToast('Copied', 'Stream URL copied to clipboard', 'info');
+    });
 }
 
 // Download current video

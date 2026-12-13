@@ -1,0 +1,29 @@
+# mtx-ui next to a MediaMTX that already runs on this machine (the primary setup).
+# Start: MTXUI_MTX_PASS='a-long-random-password' docker compose -f deploy/compose.yaml up -d
+# Linux only: host networking is not available on Docker Desktop (use compose.bundle.yaml there).
+name: mtx-ui
+
+services:
+  mtx-ui:
+    image: ghcr.io/khuirul-huda/mediamtx-web-ui:latest
+    restart: unless-stopped
+    # Share the host network, so MediaMTX on 127.0.0.1 is reached exactly as with a local install.
+    network_mode: host
+    # Only the data volume is writable; the image itself cannot be changed while it runs.
+    read_only: true
+    # mtx-ui needs no Linux capabilities. Listen on a port above 1024 (the default 8080 is fine).
+    cap_drop: [ALL]
+    # A process inside the container cannot gain privileges through setuid binaries.
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      MTXUI_MTX_USER: mtx-ui
+      # Read from your shell or a .env file next to this file. Compose stops if it is missing.
+      MTXUI_MTX_PASS: ${MTXUI_MTX_PASS:?set MTXUI_MTX_PASS to the MediaMTX service password}
+      # To open mtx-ui from other devices, listen on a network address with HTTPS:
+      # MTXUI_LISTEN: ":8443"
+      # MTXUI_TLS_SELF_SIGNED: "true"
+    volumes:
+      - mtx-ui-data:/data
+
+volumes:
+  mtx-ui-data:

@@ -1,0 +1,19 @@
+# Keep the build context small: the image builds the WebAssembly module itself.
+.git
+.github
+.cache
+.DS_Store
+*.log
+*.db
+mtx-ui-data
+node_modules
+docs
+deploy
+dev
+tests
+test-results
+playwright-report
+coverage
+web/wasm
+web/test
+web/playwright*.mjs

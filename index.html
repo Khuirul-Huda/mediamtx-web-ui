@@ -109,42 +109,6 @@
                 </div>
             </div>
             
-            <!-- Connection Section (HIDDEN - Config moved to modal) -->
-            <div class="space-y-3" style="display: none;">
-                <div class="flex items-center justify-between cursor-pointer" onclick="toggleSection('configSection')">
-                    <h2 class="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                        <i class="fa-solid fa-gear text-[10px]"></i> Config
-                    </h2>
-                    <div id="statusDot" class="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)] transition-colors duration-300"></div>
-                </div>
-                
-                <form id="settingsForm" class="space-y-3" id="configSection">
-                    <div class="space-y-1">
-                        <label class="text-[10px] text-gray-500 ml-1">Server Host</label>
-                        <input type="text" id="hostInput" placeholder="http://localhost:9996" 
-                            class="glass-input w-full rounded-lg py-1.5 px-3 text-xs placeholder-gray-600 focus:outline-none" required>
-                    </div>
-
-                    <div class="space-y-1">
-                        <label class="text-[10px] text-gray-500 ml-1">Stream Name</label>
-                        <input type="text" id="pathInput" placeholder="cam1" 
-                            class="glass-input w-full rounded-lg py-1.5 px-3 text-xs placeholder-gray-600 focus:outline-none" required>
-                    </div>
-
-                    <div class="flex items-center justify-between bg-black/20 p-2 rounded-lg border border-white/5">
-                        <span class="text-xs text-gray-300 pl-1">Force MP4</span>
-                        <label class="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" id="formatToggle" class="sr-only peer">
-                            <div class="w-8 h-4 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-gray-300 after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-brand-500"></div>
-                        </label>
-                    </div>
-
-                    <button type="submit" class="w-full bg-brand-600/20 hover:bg-brand-600/40 border border-brand-500/30 text-brand-200 py-2 rounded-lg text-xs transition-colors">
-                        Connect & Save
-                    </button>
-                </form>
-            </div>
-
             <!-- Calendar Section -->
             <div class="space-y-3">
                 <h2 class="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
@@ -178,12 +142,12 @@
                     <div class="mt-4 pt-3 border-t border-white/5 space-y-2">
                         <div class="flex items-center justify-between text-[10px] text-gray-500 mb-1">
                             <span>Manual Range</span>
-                            <span class="text-brand-400 cursor-pointer hover:underline" onclick="setToday()">Reset to Today</span>
+                            <button type="button" id="resetTodayBtn" class="text-brand-400 cursor-pointer hover:underline">Reset to Today</button>
                         </div>
                         <input type="datetime-local" id="filterStart" class="glass-input w-full rounded-lg px-2 py-1.5 text-[10px] text-gray-300 focus:text-white">
                         <input type="datetime-local" id="filterEnd" class="glass-input w-full rounded-lg px-2 py-1.5 text-[10px] text-gray-300 focus:text-white">
                         
-                        <button onclick="fetchRecordings()" class="w-full mt-2 py-2 rounded-lg bg-brand-600 hover:bg-brand-500 shadow-lg shadow-brand-600/20 text-white text-xs font-medium transition-all flex items-center justify-center gap-2">
+                        <button type="button" id="applyFilterBtn" class="w-full mt-2 py-2 rounded-lg bg-brand-600 hover:bg-brand-500 shadow-lg shadow-brand-600/20 text-white text-xs font-medium transition-all flex items-center justify-center gap-2">
                             <i class="fa-solid fa-filter"></i> Apply Filter
                         </button>
                     </div>
@@ -194,13 +158,13 @@
 
         <!-- Footer -->
         <div class="p-4 border-t border-white/5 bg-black/20">
-            <a href="https://github.com/Khuirul-Huda/mediamtx-web-playlist" target="_blank" class="flex items-center gap-3 text-gray-500 hover:text-white transition-colors group">
+            <a href="https://github.com/Khuirul-Huda/mediamtx-web-ui" target="_blank" class="flex items-center gap-3 text-gray-500 hover:text-white transition-colors group">
                 <div class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-colors">
                     <i class="fa-brands fa-github text-lg"></i>
                 </div>
                 <div class="flex flex-col">
                     <span class="text-xs font-medium group-hover:text-brand-400 transition-colors">View on GitHub</span>
-                    <span class="text-[10px] text-gray-600">Khuirul-Huda/mediamtx-web-playlist</span>
+                    <span class="text-[10px] text-gray-600">Khuirul-Huda/mediamtx-web-ui</span>
                 </div>
             </a>
             <div class="mt-2 text-[10px] text-gray-500/80 px-2">
@@ -283,10 +247,10 @@
 
                         <!-- Bottom Row: Actions (Full Width / Grid) -->
                         <div class="grid grid-cols-2 gap-3 pt-2">
-                            <button onclick="copyLink()" class="py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-sm font-medium transition-all active:scale-95 flex items-center justify-center gap-2">
+                            <button type="button" id="copyUrlBtn" class="py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-sm font-medium transition-all active:scale-95 flex items-center justify-center gap-2">
                                 <i class="fa-regular fa-copy"></i> Copy URL
                             </button>
-                            <button id="downloadBtn" onclick="triggerDownload()" class="py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-500 shadow-lg shadow-brand-600/20 text-white text-sm font-medium transition-all active:scale-95 flex items-center justify-center gap-2 pointer-events-none opacity-50 grayscale disabled:opacity-50 disabled:cursor-not-allowed">
+                            <button type="button" id="downloadBtn" class="py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-500 shadow-lg shadow-brand-600/20 text-white text-sm font-medium transition-all active:scale-95 flex items-center justify-center gap-2 pointer-events-none opacity-50 grayscale disabled:opacity-50 disabled:cursor-not-allowed">
                                 <i class="fa-solid fa-download"></i> <span id="downloadText">Download</span>
                             </button>
                         </div>
@@ -309,7 +273,7 @@
                         <span class="text-xs font-bold text-gray-300 uppercase tracking-wider">Recordings</span>
                         <span id="lastUpdated" class="text-[10px] text-gray-500 font-mono mt-0.5">Updated: --:--</span>
                     </div>
-                    <button onclick="fetchRecordings()" class="text-gray-400 hover:text-white transition-colors p-2 hover:bg-white/5 rounded-full" title="Refresh">
+                    <button type="button" id="refreshBtn" class="text-gray-400 hover:text-white transition-colors p-2 hover:bg-white/5 rounded-full" title="Refresh">
                         <i class="fa-solid fa-rotate-right"></i>
                     </button>
                 </div>

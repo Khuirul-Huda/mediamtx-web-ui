@@ -1,0 +1,121 @@
+name: release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build and upload, for example v1.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - run: sh scripts/build-wasm.sh
+
+      - name: Check formatting
+        run: test -z "$(gofmt -l $(git ls-files '*.go'))"
+
+      - name: Vet
+        run: go vet $(go list ./... | grep -v /cmd/opaque-wasm)
+
+      - name: Vet WebAssembly module
+        run: GOOS=js GOARCH=wasm go vet ./cmd/opaque-wasm
+
+      - name: Test
+        run: go test -race -count=1 ./...
+
+      # Scan with the toolchain go.mod names (go env GOVERSION inside the module), not the
+      # one setup-go installed from the go line: that one lacks the toolchain's stdlib fixes.
+      - name: Vulnerability check
+        run: GOTOOLCHAIN="$(go env GOVERSION)" go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      # pipefail makes a failed download fail this step instead of leaving BIN empty,
+      # which would silently skip the MediaMTX tests.
+      - name: Test against real MediaMTX
+        run: |
+          set -o pipefail
+          BIN=$(sh scripts/fetch-mediamtx.sh | tail -n1)
+          test -x "$BIN"
+          MTXUI_MEDIAMTX_BIN=$BIN go test -count=1 -run 'TestReal' -v ./...
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        goos: [linux, darwin, windows]
+        goarch: [amd64, arm64]
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      TARGET_OS: ${{ matrix.goos }}
+      TARGET_ARCH: ${{ matrix.goarch }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - run: sh scripts/build-wasm.sh
+
+      - name: Build archive
+        run: sh scripts/build-release.sh "$TAG" "$TARGET_OS" "$TARGET_ARCH" out
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mtx-ui-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: out/mtx-ui_*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: mtx-ui-*
+          path: dist
+          merge-multiple: true
+
+      - name: Write checksums
+        run: cd dist && sha256sum * > checksums.sha256
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/*
+
+      - name: Upload to release
+        run: gh release upload "$TAG" dist/* --clobber

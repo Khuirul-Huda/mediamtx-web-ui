@@ -1,0 +1,31 @@
+{
+  "name": "mediamtx-web-ui",
+  "version": "1.1.0",
+  "private": true,
+  "description": "A web UI for browsing and playing MediaMTX recordings, with multi-channel support.",
+  "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "mock": "node dev/mockDemo.js",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test \"tests/unit/**/*.test.js\"",
+    "test:e2e": "playwright test",
+    "test:coverage": "node --test --experimental-test-coverage \"tests/unit/**/*.test.js\"",
+    "build:wasm": "sh scripts/build-wasm.sh",
+    "test:wasm": "node --test \"web/test/**/*.test.mjs\"",
+    "test:web:unit": "node --test \"web/test/unit/**/*.test.mjs\"",
+    "test:web:e2e": "playwright test -c web/playwright.config.mjs",
+    "test:real:e2e": "playwright test -c web/playwright.real.config.mjs",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "vitepress": "1.6.4"
+  }
+}

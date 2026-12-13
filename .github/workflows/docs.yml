@@ -1,0 +1,70 @@
+name: docs
+
+# Publishes the VitePress guide to GitHub Pages. The tests workflow already builds the docs on every push;
+# this one deploys them from the default branch, or from any branch it is run on by hand when the
+# github-pages environment allows that branch.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer push waits instead of cancelling a deployment in progress.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      # GITHUB_TOKEN cannot turn Pages on. With a PAGES_TOKEN secret (a fine-grained token with
+      # Pages: write and Administration: write on this repository), this step enables Pages itself;
+      # without it, Pages must be on already (Settings > Pages > Source: GitHub Actions).
+      - uses: actions/configure-pages@v6
+        with:
+          enablement: ${{ secrets.PAGES_TOKEN != '' }}
+          token: ${{ secrets.PAGES_TOKEN || github.token }}
+
+      # Full history, so each page's "Last updated" comes from its own last commit.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run docs:build
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/.vitepress/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

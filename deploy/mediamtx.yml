@@ -1,0 +1,24 @@
+# MediaMTX settings for deploy/compose.bundle.yaml. Every key not listed keeps its MediaMTX default.
+# Addresses are the service names on the bundle network, not localhost.
+
+# Let mtx-ui read and change MediaMTX settings.
+api: yes
+apiAddress: :9997
+
+# Recorded video and statistics.
+playback: yes
+playbackAddress: :9996
+metrics: yes
+metricsAddress: :9998
+
+# Live video in the browser.
+webrtc: yes
+webrtcAddress: :8889
+
+# Ask mtx-ui who may watch or publish. The callback listener in mtx-ui runs on the bundle network.
+authMethod: http
+authHTTPAddress: http://mtx-ui:9180/api/v1/mtx/auth
+
+# Any path name may be published. mtx-ui adds the channels it manages through the API.
+paths:
+  all_others:

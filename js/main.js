@@ -3,12 +3,12 @@
 // ============================================
 
 import DOM from './config/domElements.js';
-import appState from './state/appState.js';
-import { updateStatusUI, startClock, copyLink, toggleSection } from './utils/uiUtils.js';
-import { renderChannels, measureAllLatencies } from './services/channelService.js';
+import channelStore from './state/channels.js';
+import { showSelectedChannel, startClock } from './components/statusBar.js';
+import { renderChannels, measureAllLatencies, measureSelectedLatency } from './services/channelService.js';
 import { fetchRecordings } from './services/recordingService.js';
-import { triggerDownload } from './services/playerService.js';
-import { setToday, renderCalendar, initCalendar } from './components/calendarComponent.js';
+import { copyStreamUrl, triggerDownload } from './services/playerService.js';
+import { showDay, selectToday, initCalendar } from './components/calendarComponent.js';
 import { initChannelModal } from './components/channelModal.js';
 import { initMobileNav } from './components/mobileNav.js';
 import { initPrivacyMode } from './components/privacyComponent.js';
@@ -21,55 +21,51 @@ function initApp() {
     // Measure latencies for all channels
     measureAllLatencies();
     
-    // Set today's date
-    setToday();
-    
-    // Initialize calendar
-    renderCalendar();
+    // Show today; the recordings are asked for once, at the end
+    showDay(new Date());
     initCalendar();
     
     // Initialize components
     initChannelModal();
     initMobileNav();
     initPrivacyMode();
-    
-    // Initialize legacy settings form (kept for compatibility but hidden)
-    initLegacySettings();
-    
+    bindActions();
+    bindChannelStore();
+
     // Update UI
-    updateStatusUI();
+    showSelectedChannel();
     startClock();
     
-    // Auto-fetch recordings if channel is configured
-    if (appState.currentChannel && appState.currentChannel.host && appState.currentChannel.path) {
+    // The one request for the first day, made when everything it feeds is ready
+    if (channelStore.current) {
         fetchRecordings();
     }
+
+    // Every listener is attached: lets the end-to-end tests wait for this instead of guessing.
+    document.documentElement.dataset.appReady = 'true';
 }
 
-// Legacy settings form handlers
-function initLegacySettings() {
-    if (DOM.settingsForm) {
-        DOM.settingsForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-        });
-    }
-    
-    if (DOM.formatToggle) {
-        DOM.formatToggle.addEventListener('change', (e) => {
-            if (!appState.currentChannel) return;
-            appState.updateChannel(appState.currentChannelId, {
-                useMp4: e.target.checked
-            });
-        });
-    }
+// Connect the buttons that no component owns to what they trigger
+function bindActions() {
+    DOM.resetTodayBtn.addEventListener('click', selectToday);
+    DOM.applyFilterBtn.addEventListener('click', fetchRecordings);
+    DOM.refreshBtn.addEventListener('click', fetchRecordings);
+    DOM.copyUrlBtn.addEventListener('click', copyStreamUrl);
+    DOM.downloadBtn.addEventListener('click', triggerDownload);
+}
+
+// What a change of the saved channels means for the screen: the list and the header follow every
+// change, and a different connection also needs its own recordings and latency
+function bindChannelStore() {
+    channelStore.subscribe(({ connectionChanged }) => {
+        renderChannels();
+        showSelectedChannel();
+        if (!connectionChanged) return;
+
+        fetchRecordings();
+        measureSelectedLatency();
+    });
 }
 
 // Wait for DOM to be ready
 window.addEventListener('DOMContentLoaded', initApp);
-
-// Expose functions to global scope for HTML onclick handlers
-window.toggleSection = toggleSection;
-window.setToday = setToday;
-window.fetchRecordings = fetchRecordings;
-window.copyLink = copyLink;
-window.triggerDownload = triggerDownload;
