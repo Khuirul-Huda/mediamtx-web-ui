@@ -47,6 +47,7 @@ func TestRealMediaMTXStreamAuth(t *testing.T) {
 type realFixture struct {
 	t          *testing.T
 	uiAddr     string
+	callAddr   string
 	mediaAPI   string
 	mediaRTSP  string
 	uiLog      lockedBuffer
@@ -59,6 +60,7 @@ func newRealFixture(t *testing.T) *realFixture {
 	return &realFixture{
 		t:         t,
 		uiAddr:    freeLoopbackAddr(t),
+		callAddr:  freeLoopbackAddr(t),
 		mediaAPI:  freeLoopbackAddr(t),
 		mediaRTSP: freeLoopbackAddr(t),
 	}
@@ -69,7 +71,7 @@ func newRealFixture(t *testing.T) *realFixture {
 func (f *realFixture) startUI() {
 	f.t.Setenv("MTXUI_MTX_USER", serviceUser)
 	f.t.Setenv("MTXUI_MTX_PASS", servicePass)
-	args := []string{"--listen", f.uiAddr, "--data", f.t.TempDir(), "--mtx-api", "http://" + f.mediaAPI}
+	args := []string{"--listen", f.uiAddr, "--callback-listen", f.callAddr, "--data", f.t.TempDir(), "--mtx-api", "http://" + f.mediaAPI}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan int, 1)
 	go func() { done <- run(ctx, args, io.Discard, &f.uiLog) }()
@@ -115,7 +117,7 @@ authHTTPAddress: http://%s/api/v1/mtx/auth
 authHTTPExclude: []
 paths:
   all_others:
-`, f.mediaAPI, f.mediaRTSP, f.uiAddr)
+`, f.mediaAPI, f.mediaRTSP, f.callAddr)
 }
 
 func (f *realFixture) uiBase() string {

@@ -24,6 +24,7 @@ export default defineConfig({
           { text: 'Connect MediaMTX', link: '/guide/connect-mediamtx' },
           { text: 'Users and streaming passwords', link: '/guide/users' },
           { text: 'HTTPS', link: '/guide/https' },
+          { text: 'Encrypted secrets', link: '/guide/encryption' },
           { text: 'All options', link: '/guide/options' },
           { text: 'How it keeps you safe', link: '/guide/security' },
         ],

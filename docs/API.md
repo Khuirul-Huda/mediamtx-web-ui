@@ -48,7 +48,7 @@ without padding. Times are RFC 3339 strings in UTC.
 | GET | `/auth/enroll?token=` | | `{"username"}` |
 | POST | `/auth/enroll/start` | `{"token","request"}` | `{"flowId","response","username"}` |
 | POST | `/auth/enroll/finish` | `{"flowId","record"}` | `{"user":{...}}` |
-| POST | `/mtx/auth` | MediaMTX HTTP auth body | 200 allow / 401 deny. Only from allowed IPs (loopback by default). |
+| POST | `/mtx/auth` | MediaMTX HTTP auth body | 200 allow / 401 deny. Served only on the callback listener (`127.0.0.1:9180` by default); the main listener answers 404. Only from allowed IPs (loopback by default). |
 
 `/auth/*` POSTs are rate limited per client IP (10 per minute, burst 5).
 
@@ -116,7 +116,7 @@ Set in `mediamtx.yml`:
 
 ```yaml
 authMethod: http
-authHTTPAddress: http://127.0.0.1:8080/api/v1/mtx/auth
+authHTTPAddress: http://127.0.0.1:9180/api/v1/mtx/auth
 authHTTPExclude: []
 ```
 

@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"bytes"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -9,8 +10,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/secretbox"
 	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
 )
+
+// mediaTestKeyByte fills the fixed sealing key used by media tests.
+const mediaTestKeyByte = 3
 
 // fixedMediaTime is the instant every media test sees on its clock.
 var fixedMediaTime = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
@@ -24,7 +29,11 @@ func (mediaFixedClock) Now() time.Time { return fixedMediaTime }
 // newMediaServer builds a Server over a real store in a temp directory and fake.
 func newMediaServer(t *testing.T, fake *mediaFakeMTX) *Server {
 	t.Helper()
-	st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "mtxui.db"))
+	box, err := secretbox.New(bytes.Repeat([]byte{mediaTestKeyByte}, 32))
+	if err != nil {
+		t.Fatalf("secretbox.New: %v", err)
+	}
+	st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "mtxui.db"), box)
 	if err != nil {
 		t.Fatalf("opening store: %v", err)
 	}

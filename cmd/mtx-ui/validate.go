@@ -18,6 +18,7 @@ func (s settings) validate() error {
 		checkTLSFiles,
 		checkAuthExposure,
 		checkPlainHTTPExposure,
+		checkCallbackListen,
 	}
 	for _, check := range checks {
 		if err := check(s); err != nil {
@@ -83,6 +84,21 @@ func checkPlainHTTPExposure(s settings) error {
 		return nil
 	}
 	return errors.New("a non-loopback --listen without TLS needs --insecure-plain-http or a TLS option")
+}
+
+// checkCallbackListen validates the callback listener, which always runs. On a network address the callback
+// networks must be named, because the loopback-only default would refuse every MediaMTX call.
+func checkCallbackListen(s settings) error {
+	if _, _, err := net.SplitHostPort(s.callbackListen); err != nil {
+		return fmt.Errorf("--callback-listen must be host:port, got %q", s.callbackListen)
+	}
+	if s.callbackListen == s.listen {
+		return errors.New("--callback-listen must differ from --listen")
+	}
+	if !isLoopbackListen(s.callbackListen) && len(s.authCallbackFrom) == 0 {
+		return errors.New("--callback-listen on a network address needs --auth-callback-from")
+	}
+	return nil
 }
 
 // isLoopbackListen reports whether listen only accepts local connections. An empty host means every interface.

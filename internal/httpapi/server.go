@@ -12,12 +12,13 @@ import (
 
 // Server is the HTTP handler of mtx-ui plus its background event hub.
 type Server struct {
-	cfg     Config
-	limiter *rateLimiter
-	denials denialThrottle // WP4a: audit throttle for refused MediaMTX requests
-	events  *eventHub
-	static  *staticAssets
-	handler http.Handler
+	cfg       Config
+	limiter   *rateLimiter
+	denials   denialThrottle // WP4a: audit throttle for refused MediaMTX requests
+	events    *eventHub
+	static    *staticAssets
+	handler   http.Handler
+	callbacks http.Handler
 }
 
 type realClock struct{}
@@ -35,20 +36,33 @@ func New(cfg Config) (*Server, error) {
 	}
 	s := &Server{cfg: cfg, limiter: newRateLimiter(cfg.Clock), static: static}
 	s.events = newEventHub(s.pathsSnapshot)
-	s.handler = s.withSecurityHeaders(s.routes())
+	callbacks := http.NewServeMux()
+	s.handler = s.withSecurityHeaders(s.routes(callbacks))
+	s.callbacks = s.withSecurityHeaders(callbacks)
 	return s, nil
 }
 
 // ServeHTTP implements http.Handler.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.handler.ServeHTTP(w, r) }
 
+// CallbackHandler serves only the MediaMTX callbacks, for the separate callback listener.
+func (s *Server) CallbackHandler() http.Handler { return s.callbacks }
+
 // Run polls MediaMTX for the event stream until ctx ends.
 func (s *Server) Run(ctx context.Context) { s.events.run(ctx) }
 
-func (s *Server) routes() http.Handler {
+// mtxCallbackPrefix covers every MediaMTX callback route. The main listener answers it with 404,
+// before the generic API catch-all runs.
+const mtxCallbackPrefix = "/api/v1/mtx/"
+
+// routes builds the main route table. MediaMTX callbacks (/api/v1/mtx/...) are registered only on
+// callbacks, the mux behind CallbackHandler; the main listener answers that prefix with 404.
+func (s *Server) routes(callbacks *http.ServeMux) http.Handler {
 	mux := http.NewServeMux()
 	public := func(pattern string, h http.HandlerFunc) { mux.Handle(pattern, s.api(h)) }
 	limited := func(pattern string, h http.HandlerFunc) { mux.Handle(pattern, s.api(s.rateLimited(h))) }
+	mtxCallback := func(pattern string, h http.HandlerFunc) { callbacks.Handle(pattern, s.callbackOnly(h)) }
+	mux.Handle(mtxCallbackPrefix, http.NotFoundHandler())
 	need := func(role store.Role, pattern string, h http.HandlerFunc) {
 		mux.Handle(pattern, s.api(s.requireRole(role, h)))
 	}
@@ -63,7 +77,8 @@ func (s *Server) routes() http.Handler {
 	limited("GET /api/v1/auth/enroll", s.handleEnrollPeek)
 	limited("POST /api/v1/auth/enroll/start", s.handleEnrollStart)
 	limited("POST /api/v1/auth/enroll/finish", s.handleRegistrationFinish)
-	mux.Handle("POST /api/v1/mtx/auth", s.callbackOnly(s.handleMediaMTXAuth))
+	mtxCallback("POST /api/v1/mtx/auth", s.handleMediaMTXAuth)
+	// A monitoring hook is added here as one more mtxCallback line, under the same prefix.
 
 	viewer, operator, admin := store.RoleViewer, store.RoleOperator, store.RoleAdmin
 	need(viewer, "GET /api/v1/me", s.handleMe)

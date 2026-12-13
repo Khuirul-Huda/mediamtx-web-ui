@@ -1,6 +1,7 @@
 package auth_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/auth"
 	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/opaqueclient"
+	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/secretbox"
 	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
 )
 
@@ -21,6 +23,8 @@ const (
 	testIP          = "192.0.2.10"
 	testUserAgent   = "auth-test"
 	lockoutAttempts = 5
+	authTestKeyByte = 9
+	authTestKeyLen  = 32
 )
 
 var epoch = time.Date(2026, time.December, 1, 9, 0, 0, 0, time.UTC)
@@ -42,7 +46,7 @@ type fixture struct {
 func newFixture(t *testing.T) fixture {
 	t.Helper()
 	ctx := context.Background()
-	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "mtx.db"))
+	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "mtx.db"), testSecretBox(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,6 +54,16 @@ func newFixture(t *testing.T) fixture {
 	f := fixture{ctx: ctx, db: db, clock: &fakeClock{now: epoch}}
 	f.svc = f.newService(t)
 	return f
+}
+
+// testSecretBox returns the sealing box every auth test database uses.
+func testSecretBox(t *testing.T) *secretbox.Box {
+	t.Helper()
+	box, err := secretbox.New(bytes.Repeat([]byte{authTestKeyByte}, authTestKeyLen))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return box
 }
 
 // newService starts another Service on the same database, as a restart would.

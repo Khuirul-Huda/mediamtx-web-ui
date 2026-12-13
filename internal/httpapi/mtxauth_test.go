@@ -82,7 +82,7 @@ func TestMTXAuthDecisionTable(t *testing.T) {
 			env := newTestServer(t)
 			scriptStreamTokens(env)
 
-			rec := env.serve(mtxAuthRequest(t, tc.body))
+			rec := serveCallbackListener(env, mtxAuthRequest(t, tc.body))
 
 			if rec.Code != tc.wantStatus {
 				t.Fatalf("status = %d, want %d", rec.Code, tc.wantStatus)
@@ -95,7 +95,7 @@ func TestMTXAuthWithoutConfiguredServiceCredentialsNeverAllowsEmptyLogin(t *test
 	env := newTestServer(t, func(c *Config) { c.ServiceCredentials = mtx.Credentials{} })
 	scriptStreamTokens(env)
 
-	rec := env.serve(mtxAuthRequest(t, mtxBody("", "", "read")))
+	rec := serveCallbackListener(env, mtxAuthRequest(t, mtxBody("", "", "read")))
 
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("empty credentials status = %d, want 401", rec.Code)
@@ -107,7 +107,7 @@ func TestMTXAuthRejectsMalformedBody(t *testing.T) {
 	r := httptest.NewRequest(http.MethodPost, "/api/v1/mtx/auth", strings.NewReader("{not json"))
 	r.RemoteAddr = "127.0.0.1:40000"
 
-	rec := env.serve(r)
+	rec := serveCallbackListener(env, r)
 
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400", rec.Code)
@@ -118,7 +118,7 @@ func TestMTXDenialAuditIsThrottledPerUserAndIP(t *testing.T) {
 	env := newTestServer(t)
 	scriptStreamTokens(env)
 	deny := func(user string) {
-		env.serve(mtxAuthRequest(t, mtxBody(user, "wrong", "read")))
+		serveCallbackListener(env, mtxAuthRequest(t, mtxBody(user, "wrong", "read")))
 	}
 
 	deny("ghost")
@@ -143,7 +143,7 @@ func TestMTXDenialAuditDetailHasNoPassword(t *testing.T) {
 	env := newTestServer(t)
 	scriptStreamTokens(env)
 
-	env.serve(mtxAuthRequest(t, mtxBody("ghost", "hunter2-secret", "read")))
+	serveCallbackListener(env, mtxAuthRequest(t, mtxBody("ghost", "hunter2-secret", "read")))
 
 	audits := env.store.auditEntries()
 	if len(audits) != 1 {
@@ -182,7 +182,7 @@ func TestCallbackRefusesNonLoopbackPeerByDefault(t *testing.T) {
 				r.Header.Set("X-Forwarded-For", tc.forwarded)
 			}
 
-			rec := env.serve(r)
+			rec := serveCallbackListener(env, r)
 
 			if rec.Code != tc.wantStatus {
 				t.Fatalf("status = %d, want %d", rec.Code, tc.wantStatus)
@@ -201,8 +201,8 @@ func TestCallbackAllowsConfiguredNetworksOnly(t *testing.T) {
 	inside.RemoteAddr = "10.4.5.6:9000"
 	outside := mtxAuthRequest(t, mtxBody("mtx-service", testServicePass, "read"))
 
-	gotInside := env.serve(inside).Code
-	gotOutside := env.serve(outside).Code
+	gotInside := serveCallbackListener(env, inside).Code
+	gotOutside := serveCallbackListener(env, outside).Code
 
 	if gotInside != http.StatusOK || gotOutside != http.StatusForbidden {
 		t.Fatalf("inside %d outside %d, want 200 and 403 (loopback is not in the list)", gotInside, gotOutside)

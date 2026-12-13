@@ -1,21 +1,48 @@
 package store
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"fmt"
 	"path/filepath"
 	"testing"
+
+	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/secretbox"
 )
 
-const testCredentialIDLen = 32
+const (
+	testCredentialIDLen = 32
+	testKeyByte         = 7
+	testKeyLen          = 32
+)
+
+// testBox returns the sealing box for the fixed test key. Every call returns a box for the same key.
+func testBox(t *testing.T) *secretbox.Box {
+	t.Helper()
+	box, err := secretbox.New(bytes.Repeat([]byte{testKeyByte}, testKeyLen))
+	if err != nil {
+		t.Fatalf("secretbox.New: %v", err)
+	}
+	return box
+}
+
+// otherBox returns a box for a key that differs from testBox.
+func otherBox(t *testing.T) *secretbox.Box {
+	t.Helper()
+	box, err := secretbox.New(bytes.Repeat([]byte{testKeyByte + 1}, testKeyLen))
+	if err != nil {
+		t.Fatalf("secretbox.New: %v", err)
+	}
+	return box
+}
 
 // openTestStore opens a fresh database in a temporary directory and closes it
 // when the test ends.
 func openTestStore(t *testing.T) *Store {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "mtx.db")
-	s, err := Open(context.Background(), path)
+	s, err := Open(context.Background(), path, testBox(t))
 	if err != nil {
 		t.Fatalf("Open(%q): %v", path, err)
 	}

@@ -20,11 +20,12 @@ webrtcAddress: :8889
 
 # Ask mtx-ui who may watch or publish
 authMethod: http
-authHTTPAddress: http://127.0.0.1:8080/api/v1/mtx/auth
+authHTTPAddress: http://127.0.0.1:9180/api/v1/mtx/auth
 authHTTPExclude: []
 ```
 
-Restart MediaMTX after saving.
+Restart MediaMTX after saving. MediaMTX calls mtx-ui on its callback port, `127.0.0.1:9180` by default. That port
+serves only these callbacks over plain HTTP, so the web UI can stay on HTTPS. Change it with `--callback-listen`.
 
 ## The service login
 

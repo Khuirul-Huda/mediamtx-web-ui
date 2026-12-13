@@ -30,8 +30,8 @@ func (systemClock) Now() time.Time { return time.Now() }
 
 // Store is the part of the store package that the service uses.
 type Store interface {
-	Setting(ctx context.Context, key string) ([]byte, error)
-	PutSetting(ctx context.Context, key string, value []byte) error
+	SecretSetting(ctx context.Context, key string) ([]byte, error)
+	PutSecretSetting(ctx context.Context, key string, value []byte) error
 	CreateUser(ctx context.Context, u store.NewUser) (store.User, error)
 	UserByID(ctx context.Context, id int64) (store.User, error)
 	UserByName(ctx context.Context, name string) (store.User, error)

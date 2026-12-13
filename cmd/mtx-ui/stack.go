@@ -11,6 +11,7 @@ import (
 	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/auth"
 	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/httpapi"
 	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/secretbox"
 	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
 	"github.com/Khuirul-Huda/mediamtx-web-playlist/web"
 )
@@ -33,9 +34,15 @@ type stack struct {
 	api   *httpapi.Server
 }
 
+// dataAccess names the data directory and the key that opens the database in it.
+type dataAccess struct {
+	dir string
+	box *secretbox.Box
+}
+
 // newStack opens the database and builds the HTTP layer on top of it.
-func newStack(ctx context.Context, cfg settings) (*stack, error) {
-	st, authSvc, err := openAuth(ctx, cfg.dataDir)
+func newStack(ctx context.Context, cfg settings, box *secretbox.Box) (*stack, error) {
+	st, authSvc, err := openAuth(ctx, dataAccess{dir: cfg.dataDir, box: box})
 	if err != nil {
 		return nil, err
 	}
@@ -52,9 +59,9 @@ func (s *stack) close() error {
 	return s.store.Close()
 }
 
-// openAuth opens the store in dataDir and the authentication service on top of it.
-func openAuth(ctx context.Context, dataDir string) (*store.Store, *auth.Service, error) {
-	st, err := store.Open(ctx, filepath.Join(dataDir, dbFileName))
+// openAuth opens the store in the data directory and the authentication service on top of it.
+func openAuth(ctx context.Context, access dataAccess) (*store.Store, *auth.Service, error) {
+	st, err := store.Open(ctx, filepath.Join(access.dir, dbFileName), access.box)
 	if err != nil {
 		return nil, nil, fmt.Errorf("opening store: %w", err)
 	}

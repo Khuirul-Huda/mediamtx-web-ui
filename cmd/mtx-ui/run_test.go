@@ -90,7 +90,8 @@ func TestRunServesUntilContextEndsThenExitsZero(t *testing.T) {
 	var stderr lockedBuffer
 	done := make(chan int, 1)
 	go func() {
-		done <- run(ctx, []string{"--listen", addr, "--data", t.TempDir(), "--mtx-api", "http://127.0.0.1:1"}, &stdout, &stderr)
+		args := []string{"--listen", addr, "--callback-listen", freeLoopbackAddr(t), "--data", t.TempDir(), "--mtx-api", "http://127.0.0.1:1"}
+		done <- run(ctx, args, &stdout, &stderr)
 	}()
 
 	waitForHealth(t, "http://"+addr+"/api/v1/health")

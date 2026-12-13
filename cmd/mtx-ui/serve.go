@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/httpapi"
+	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/secretbox"
 )
 
 // HTTP server limits. There is no WriteTimeout because playback and the event stream are long-lived.
@@ -38,14 +39,23 @@ type httpListener struct {
 }
 
 // serve runs mtx-ui until ctx ends, then shuts down gracefully and closes the store.
-func serve(ctx context.Context, cfg settings, stderr io.Writer) error {
+func serve(ctx context.Context, cfg settings, box *secretbox.Box, stderr io.Writer) error {
 	logger := slog.New(slog.NewTextHandler(stderr, nil))
 	restrictUmask()
-	st, err := newStack(ctx, cfg)
+	lock, err := lockDataDir(cfg.dataDir)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = lock.release() }()
+	st, err := newStack(ctx, cfg, box)
 	if err != nil {
 		return err
 	}
 	defer closeStack(st, logger)
+	if cfg.keyFromDataDir() {
+		logger.Info("secret key kept next to the database; a key file elsewhere (for example a Docker secret) is stronger",
+			"path", filepath.Join(cfg.dataDir, secretKeyFileName))
+	}
 	if err := announceSetup(ctx, st, cfg, stderr); err != nil {
 		return err
 	}
@@ -53,20 +63,19 @@ func serve(ctx context.Context, cfg settings, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	ln, err := net.Listen("tcp", cfg.listen)
-	if err != nil {
-		return fmt.Errorf("listening on %s: %w", cfg.listen, err)
-	}
-	logStart(cfg, logger)
 	serveCtx, stopServing := context.WithCancel(ctx)
 	defer stopServing()
+	listeners, err := bindListeners(serveCtx, cfg, certs, st.api)
+	if err != nil {
+		return err
+	}
+	logStart(cfg, logger)
 	bgDone := make(chan struct{})
 	go func() {
 		defer close(bgDone)
 		runBackground(serveCtx, st, logger)
 	}()
-	listener := httpListener{server: newHTTPServer(serveCtx, st.api), ln: ln, certs: certs}
-	err = serveUntilDone(serveCtx, listener, logger)
+	err = serveUntilDone(serveCtx, listeners, logger)
 	stopServing()
 	<-bgDone
 	return err
@@ -116,28 +125,48 @@ func logStart(cfg settings, logger *slog.Logger) {
 		"auth", authModeName(cfg.authMode),
 		"mediamtx_api", cfg.mtxAPI,
 		"version", version)
+	if cfg.callbackListen != "" {
+		logger.Info("MediaMTX callbacks also served on their own listener", "callback_listen", cfg.callbackListen)
+	}
 	if !isLoopbackListen(cfg.listen) && !cfg.tlsEnabled() {
 		logger.Warn("serving plain HTTP on a non-loopback address; sign-in data is not encrypted", "listen", cfg.listen)
 	}
 }
 
-// serveUntilDone serves until ctx ends or the listener fails, then drains connections.
-func serveUntilDone(ctx context.Context, hl httpListener, logger *slog.Logger) error {
-	errs := make(chan error, 1)
-	go func() { errs <- hl.serve() }()
+// serveUntilDone serves every listener until ctx ends or one fails, then drains all of them.
+func serveUntilDone(ctx context.Context, listeners []httpListener, logger *slog.Logger) error {
+	errs := make(chan error, len(listeners))
+	for _, hl := range listeners {
+		go func() { errs <- hl.serve() }()
+	}
+	pending := len(listeners)
+	var result error
 	select {
 	case err := <-errs:
-		return fmt.Errorf("serving HTTP: %w", err)
+		result = fmt.Errorf("serving HTTP: %w", err)
+		pending--
 	case <-ctx.Done():
+		logger.Info("shutting down")
 	}
-	logger.Info("shutting down")
+	if err := shutdownListeners(listeners); err != nil && result == nil {
+		result = err
+	}
+	for ; pending > 0; pending-- {
+		if err := <-errs; !errors.Is(err, http.ErrServerClosed) && result == nil {
+			result = fmt.Errorf("serving HTTP: %w", err)
+		}
+	}
+	return result
+}
+
+// shutdownListeners stops accepting requests and waits for in-flight ones, within shutdownTimeout.
+func shutdownListeners(listeners []httpListener) error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
-	if err := hl.server.Shutdown(shutdownCtx); err != nil {
-		return fmt.Errorf("shutting down HTTP: %w", err)
-	}
-	if err := <-errs; !errors.Is(err, http.ErrServerClosed) {
-		return fmt.Errorf("serving HTTP: %w", err)
+	for _, hl := range listeners {
+		if err := hl.server.Shutdown(shutdownCtx); err != nil {
+			return fmt.Errorf("shutting down HTTP: %w", err)
+		}
 	}
 	return nil
 }
@@ -152,9 +181,9 @@ func (hl httpListener) serve() error {
 
 // newHTTPServer builds the server with the protocol limits. Request contexts end when ctx ends,
 // so streams close at shutdown.
-func newHTTPServer(ctx context.Context, api *httpapi.Server) *http.Server {
+func newHTTPServer(ctx context.Context, handler http.Handler) *http.Server {
 	return &http.Server{
-		Handler:           api,
+		Handler:           handler,
 		ReadHeaderTimeout: readHeaderTimeout,
 		ReadTimeout:       readTimeout,
 		IdleTimeout:       idleTimeout,

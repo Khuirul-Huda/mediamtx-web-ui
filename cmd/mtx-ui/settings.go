@@ -10,6 +10,7 @@ import (
 // settings is the configuration of one mtx-ui process after flags and environment are merged.
 type settings struct {
 	listen            string
+	callbackListen    string
 	dataDir           string
 	mtxAPI            string
 	mtxPlayback       string
@@ -24,6 +25,8 @@ type settings struct {
 	insecurePlainHTTP bool
 	trustedProxies    []netip.Prefix
 	authCallbackFrom  []netip.Prefix
+	secretKeyFile     string // --secret-key-file or MTXUI_SECRET_KEY_FILE
+	secretKeyInline   string // MTXUI_SECRET_KEY, the base64 key itself
 }
 
 // tlsEnabled reports whether the listener serves HTTPS.

@@ -34,21 +34,23 @@ func newFakeMediaMTX(t *testing.T) *httptest.Server {
 func stackSettingsFor(t *testing.T, mediamtx *httptest.Server) settings {
 	t.Helper()
 	return settings{
-		dataDir:       t.TempDir(),
-		mtxAPI:        mediamtx.URL,
-		mtxPlayback:   mediamtx.URL,
-		mtxWebRTC:     mediamtx.URL,
-		mtxMetrics:    mediamtx.URL,
-		mtxCreds:      mtx.Credentials{User: serviceUser, Pass: servicePass},
-		authMode:      httpapi.AuthRequired,
-		tlsSelfSigned: true,
+		dataDir:        t.TempDir(),
+		mtxAPI:         mediamtx.URL,
+		mtxPlayback:    mediamtx.URL,
+		mtxWebRTC:      mediamtx.URL,
+		mtxMetrics:     mediamtx.URL,
+		mtxCreds:       mtx.Credentials{User: serviceUser, Pass: servicePass},
+		authMode:       httpapi.AuthRequired,
+		tlsSelfSigned:  true,
+		callbackListen: freeLoopbackAddr(t),
 	}
 }
 
 func TestFullStackSetupAndLogin(t *testing.T) {
 	ctx := context.Background()
 	mediamtx := newFakeMediaMTX(t)
-	st, err := newStack(ctx, stackSettingsFor(t, mediamtx))
+	cfg := stackSettingsFor(t, mediamtx)
+	st, err := newStack(ctx, cfg, keyBox(t, cfg))
 	if err != nil {
 		t.Fatalf("newStack: %v", err)
 	}

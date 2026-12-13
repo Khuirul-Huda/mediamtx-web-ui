@@ -25,9 +25,11 @@ const (
 
 // Subcommand names. Arguments that start with a flag mean serve.
 const (
-	cmdServe   = "serve"
-	cmdVersion = "version"
-	cmdUsers   = "users"
+	cmdServe       = "serve"
+	cmdVersion     = "version"
+	cmdUsers       = "users"
+	cmdSecrets     = "secrets"
+	cmdHealthcheck = "healthcheck"
 )
 
 func main() {
@@ -48,8 +50,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return exitOK
 	case cmdUsers:
 		return runUsers(ctx, rest, stdout, stderr)
+	case cmdSecrets:
+		return runSecrets(ctx, rest, stdout, stderr)
+	case cmdHealthcheck:
+		return runHealthcheck(ctx, rest, stderr)
 	default:
-		fmt.Fprintf(stderr, "mtx-ui: unknown command %q (use serve, users or version)\n", command)
+		fmt.Fprintf(stderr, "mtx-ui: unknown command %q (use serve, users, secrets, healthcheck or version)\n", command)
 		return exitUsage
 	}
 }
@@ -76,7 +82,12 @@ func runServe(ctx context.Context, args []string, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "mtx-ui: %v\n", err)
 		return exitUsage
 	}
-	if err := serve(ctx, cfg, stderr); err != nil {
+	box, err := openSecretBox(cfg)
+	if err != nil {
+		fmt.Fprintf(stderr, "mtx-ui: %v\n", err)
+		return exitUsage
+	}
+	if err := serve(ctx, cfg, box, stderr); err != nil {
 		fmt.Fprintf(stderr, "mtx-ui: %v\n", err)
 		return exitFailure
 	}

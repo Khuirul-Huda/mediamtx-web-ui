@@ -13,7 +13,7 @@ import (
 func seedUser(t *testing.T, dataDir string, account seed) {
 	t.Helper()
 	ctx := context.Background()
-	st, authSvc, err := openAuth(ctx, dataDir)
+	st, authSvc, err := openAuth(ctx, dataAccess{dir: dataDir, box: keyBox(t, settings{dataDir: dataDir})})
 	if err != nil {
 		t.Fatalf("openAuth: %v", err)
 	}

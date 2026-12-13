@@ -13,6 +13,8 @@ import (
 	"time"
 
 	_ "modernc.org/sqlite"
+
+	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/secretbox"
 )
 
 const (
@@ -33,9 +35,13 @@ var ErrConflict = errors.New("store: conflict")
 // ErrSchemaTooNew means the database was written by a newer binary.
 var ErrSchemaTooNew = errors.New("store: database schema is newer than this binary")
 
+// ErrNoSecretBox means Open was called without the key that seals secrets.
+var ErrNoSecretBox = errors.New("store: a secret box is required")
+
 // Store is a handle to the mtx-ui SQLite database. It is safe for concurrent use.
 type Store struct {
-	db *sql.DB
+	db  *sql.DB
+	box *secretbox.Box
 }
 
 // rowScanner is satisfied by both *sql.Row and *sql.Rows.
@@ -44,8 +50,13 @@ type rowScanner interface {
 }
 
 // Open creates the database file and its parent directory if needed, restricts
-// the file to its owner, applies pending migrations and returns a Store.
-func Open(ctx context.Context, path string) (*Store, error) {
+// the file to its owner, applies pending migrations, checks box against the database,
+// seals any plaintext secret and returns a Store. It fails with ErrWrongKey when box
+// does not open the values already stored.
+func Open(ctx context.Context, path string, box *secretbox.Box) (*Store, error) {
+	if box == nil {
+		return nil, ErrNoSecretBox
+	}
 	if err := prepareDatabaseFile(path); err != nil {
 		return nil, err
 	}
@@ -61,7 +72,11 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		_ = db.Close()
 		return nil, err
 	}
-	return &Store{db: db}, nil
+	if err := secureAtRest(ctx, db, box); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+	return &Store{db: db, box: box}, nil
 }
 
 // Close releases the database handle.

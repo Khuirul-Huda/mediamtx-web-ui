@@ -31,7 +31,7 @@ func TestOpenCreatesMissingFileAndParentWithOwnerOnlyModes(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "nested", "mtx.db")
 
 	// Act
-	s, err := Open(context.Background(), path)
+	s, err := Open(context.Background(), path, testBox(t))
 
 	// Assert
 	if err != nil {
@@ -53,7 +53,7 @@ func TestOpenRepairsGroupAndOtherBitsOnExistingFile(t *testing.T) {
 	}
 
 	// Act
-	s, err := Open(context.Background(), path)
+	s, err := Open(context.Background(), path, testBox(t))
 
 	// Assert
 	if err != nil {
@@ -66,7 +66,7 @@ func TestOpenRepairsGroupAndOtherBitsOnExistingFile(t *testing.T) {
 func TestReopenUpToDateDatabaseKeepsSchemaVersion(t *testing.T) {
 	// Arrange
 	path := filepath.Join(t.TempDir(), "mtx.db")
-	first, err := Open(context.Background(), path)
+	first, err := Open(context.Background(), path, testBox(t))
 	if err != nil {
 		t.Fatalf("first Open: %v", err)
 	}
@@ -75,7 +75,7 @@ func TestReopenUpToDateDatabaseKeepsSchemaVersion(t *testing.T) {
 	}
 
 	// Act
-	second, err := Open(context.Background(), path)
+	second, err := Open(context.Background(), path, testBox(t))
 
 	// Assert
 	if err != nil {
@@ -90,7 +90,7 @@ func TestReopenUpToDateDatabaseKeepsSchemaVersion(t *testing.T) {
 func TestOpenRefusesDatabaseWithNewerUserVersion(t *testing.T) {
 	// Arrange
 	path := filepath.Join(t.TempDir(), "mtx.db")
-	s, err := Open(context.Background(), path)
+	s, err := Open(context.Background(), path, testBox(t))
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
@@ -102,7 +102,7 @@ func TestOpenRefusesDatabaseWithNewerUserVersion(t *testing.T) {
 	}
 
 	// Act
-	_, err = Open(context.Background(), path)
+	_, err = Open(context.Background(), path, testBox(t))
 
 	// Assert
 	if !errors.Is(err, ErrSchemaTooNew) {

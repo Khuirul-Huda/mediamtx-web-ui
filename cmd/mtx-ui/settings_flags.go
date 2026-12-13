@@ -18,19 +18,21 @@ type envLookup func(key string) (string, bool)
 
 // Built-in defaults, used when neither the flag nor the environment variable is given.
 const (
-	defaultListen      = "127.0.0.1:8080"
-	defaultDataDir     = "./mtx-ui-data"
-	defaultMTXAPI      = "http://127.0.0.1:9997"
-	defaultMTXPlayback = "http://127.0.0.1:9996"
-	defaultMTXWebRTC   = "http://127.0.0.1:8889"
-	defaultMTXMetrics  = "http://127.0.0.1:9998"
-	authOn             = "on"
-	authOff            = "off"
+	defaultListen         = "127.0.0.1:8080"
+	defaultCallbackListen = "127.0.0.1:9180"
+	defaultDataDir        = "./mtx-ui-data"
+	defaultMTXAPI         = "http://127.0.0.1:9997"
+	defaultMTXPlayback    = "http://127.0.0.1:9996"
+	defaultMTXWebRTC      = "http://127.0.0.1:8889"
+	defaultMTXMetrics     = "http://127.0.0.1:9998"
+	authOn                = "on"
+	authOff               = "off"
 )
 
 // Environment variables that supply a flag's default. Flags given on the command line win.
 const (
 	envListen           = "MTXUI_LISTEN"
+	envCallbackListen   = "MTXUI_CALLBACK_LISTEN"
 	envDataDir          = "MTXUI_DATA"
 	envMTXAPI           = "MTXUI_MTX_API"
 	envMTXPlayback      = "MTXUI_MTX_PLAYBACK"
@@ -49,6 +51,7 @@ const (
 // rawSettings holds the flag values as typed, before conversion.
 type rawSettings struct {
 	listen            string
+	callbackListen    string
 	dataDir           string
 	mtxAPI            string
 	mtxPlayback       string
@@ -63,6 +66,8 @@ type rawSettings struct {
 	insecurePlainHTTP bool
 	trustedProxy      string
 	authCallbackFrom  string
+	secretKeyFile     string
+	secretKeyInline   string
 }
 
 // parseSettings reads the command line args, falling back to env for each unset flag.
@@ -92,26 +97,36 @@ func parseSettings(args []string, env envLookup, out io.Writer) (settings, []str
 func bindFlags(fs *flag.FlagSet, env envLookup) (*rawSettings, error) {
 	raw := &rawSettings{}
 	bindListenFlags(fs, env, raw)
-	bindMediaMTXFlags(fs, env, raw)
+	if err := bindMediaMTXFlags(fs, env, raw); err != nil {
+		return nil, err
+	}
 	if err := bindTLSFlags(fs, env, raw); err != nil {
 		return nil, err
 	}
 	bindAccessFlags(fs, env, raw)
+	bindSecretFlags(fs, env, raw)
 	return raw, nil
 }
 
 func bindListenFlags(fs *flag.FlagSet, env envLookup, raw *rawSettings) {
 	fs.StringVar(&raw.listen, "listen", envString(env, envListen, defaultListen), "address to listen on")
+	fs.StringVar(&raw.callbackListen, "callback-listen", envString(env, envCallbackListen, defaultCallbackListen),
+		"host:port of the plain HTTP listener that serves only the MediaMTX callbacks")
 	fs.StringVar(&raw.dataDir, "data", envString(env, envDataDir, defaultDataDir), "data directory")
 }
 
-func bindMediaMTXFlags(fs *flag.FlagSet, env envLookup, raw *rawSettings) {
+func bindMediaMTXFlags(fs *flag.FlagSet, env envLookup, raw *rawSettings) error {
 	fs.StringVar(&raw.mtxAPI, "mtx-api", envString(env, envMTXAPI, defaultMTXAPI), "MediaMTX control API URL")
 	fs.StringVar(&raw.mtxPlayback, "mtx-playback", envString(env, envMTXPlayback, defaultMTXPlayback), "MediaMTX playback server URL")
 	fs.StringVar(&raw.mtxWebRTC, "mtx-webrtc", envString(env, envMTXWebRTC, defaultMTXWebRTC), "MediaMTX WebRTC server URL")
 	fs.StringVar(&raw.mtxMetrics, "mtx-metrics", envString(env, envMTXMetrics, defaultMTXMetrics), "MediaMTX metrics URL")
 	// The service password is read only from the environment so it never shows in ps.
-	raw.mtxCreds = mtx.Credentials{User: envString(env, envMTXUser, ""), Pass: envString(env, envMTXPass, "")}
+	pass, err := envSecret(env, envMTXPass, envMTXPassFile)
+	if err != nil {
+		return err
+	}
+	raw.mtxCreds = mtx.Credentials{User: envString(env, envMTXUser, ""), Pass: pass}
+	return nil
 }
 
 func bindTLSFlags(fs *flag.FlagSet, env envLookup, raw *rawSettings) error {
@@ -149,6 +164,7 @@ func (r *rawSettings) settings() (settings, error) {
 	}
 	return settings{
 		listen:            r.listen,
+		callbackListen:    r.callbackListen,
 		dataDir:           r.dataDir,
 		mtxAPI:            r.mtxAPI,
 		mtxPlayback:       r.mtxPlayback,
@@ -163,6 +179,8 @@ func (r *rawSettings) settings() (settings, error) {
 		insecurePlainHTTP: r.insecurePlainHTTP,
 		trustedProxies:    proxies,
 		authCallbackFrom:  callbacks,
+		secretKeyFile:     r.secretKeyFile,
+		secretKeyInline:   r.secretKeyInline,
 	}, nil
 }
 

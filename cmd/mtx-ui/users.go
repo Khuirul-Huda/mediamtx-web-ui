@@ -28,7 +28,12 @@ func runUsers(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 		fmt.Fprintf(stderr, "mtx-ui: %s\n", usersUsage)
 		return exitUsage
 	}
-	if err := resetUser(ctx, cfg.dataDir, positional[0], stdout); err != nil {
+	box, err := openSecretBox(cfg)
+	if err != nil {
+		fmt.Fprintf(stderr, "mtx-ui: %v\n", err)
+		return exitUsage
+	}
+	if err := resetUser(ctx, dataAccess{dir: cfg.dataDir, box: box}, positional[0], stdout); err != nil {
 		fmt.Fprintf(stderr, "mtx-ui: %v\n", err)
 		return exitFailure
 	}
@@ -36,8 +41,8 @@ func runUsers(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 }
 
 // resetUser clears a user's credential and prints a one-time enrollment link.
-func resetUser(ctx context.Context, dataDir, name string, stdout io.Writer) error {
-	st, authSvc, err := openAuth(ctx, dataDir)
+func resetUser(ctx context.Context, access dataAccess, name string, stdout io.Writer) error {
+	st, authSvc, err := openAuth(ctx, access)
 	if err != nil {
 		return err
 	}

@@ -31,18 +31,36 @@ const (
 	deleteChannelSQL = `DELETE FROM channels WHERE id = ?`
 )
 
-// CreateChannel inserts a channel and returns it with its id and timestamps.
+// CreateChannel inserts a channel and returns it with its id and timestamps. The source
+// is sealed in the same transaction, after the insert has produced the id it is bound to.
 // It returns ErrConflict when the name or path is taken.
 func (s *Store) CreateChannel(ctx context.Context, c Channel) (Channel, error) {
-	now := toMillis(time.Now())
-	row := s.db.QueryRowContext(ctx, insertChannelSQL,
-		c.Name, c.Path, c.Source, c.Description,
-		boolToInt(c.Record), boolToInt(c.Managed), now, now)
-	created, err := scanChannel(row)
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Channel{}, fmt.Errorf("creating channel: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	created, err := insertChannel(ctx, tx, c)
 	if err != nil {
 		return Channel{}, fmt.Errorf("creating channel: %w", mapUnique(err))
 	}
+	if err := writeChannelSource(ctx, sealWriter{run: tx, box: s.box}, created.ID, c.Source); err != nil {
+		return Channel{}, fmt.Errorf("creating channel: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return Channel{}, fmt.Errorf("committing channel: %w", err)
+	}
+	created.Source = c.Source
 	return created, nil
+}
+
+// insertChannel writes the row with an empty source; the caller seals the real source once the id is known.
+func insertChannel(ctx context.Context, r sqlRunner, c Channel) (Channel, error) {
+	now := toMillis(time.Now())
+	row := r.QueryRowContext(ctx, insertChannelSQL,
+		c.Name, c.Path, "", c.Description,
+		boolToInt(c.Record), boolToInt(c.Managed), now, now)
+	return scanChannel(row)
 }
 
 // ChannelByID returns the channel with the given id, or ErrNotFound.
@@ -50,6 +68,9 @@ func (s *Store) ChannelByID(ctx context.Context, id int64) (Channel, error) {
 	c, err := scanChannel(s.db.QueryRowContext(ctx, selectChannelSQL, id))
 	if err != nil {
 		return Channel{}, fmt.Errorf("querying channel: %w", notFound(err))
+	}
+	if err := s.openChannel(&c); err != nil {
+		return Channel{}, err
 	}
 	return c, nil
 }
@@ -60,21 +81,45 @@ func (s *Store) ListChannels(ctx context.Context) ([]Channel, error) {
 	if err != nil {
 		return nil, fmt.Errorf("listing channels: %w", err)
 	}
-	return collectRows(rows, scanChannel)
+	channels, err := collectRows(rows, scanChannel)
+	if err != nil {
+		return nil, err
+	}
+	for i := range channels {
+		if err := s.openChannel(&channels[i]); err != nil {
+			return nil, err
+		}
+	}
+	return channels, nil
 }
 
 // UpdateChannel writes the editable fields of the channel with c.ID and returns the
 // stored row. It returns ErrNotFound when no channel matched and ErrConflict on a
 // duplicate name or path.
 func (s *Store) UpdateChannel(ctx context.Context, c Channel) (Channel, error) {
+	sealed, err := sealChannelSource(s.box, c.ID, c.Source)
+	if err != nil {
+		return Channel{}, fmt.Errorf("updating channel: %w", err)
+	}
 	row := s.db.QueryRowContext(ctx, updateChannelSQL,
-		c.Name, c.Path, c.Source, c.Description,
+		c.Name, c.Path, sealed, c.Description,
 		boolToInt(c.Record), boolToInt(c.Managed), toMillis(time.Now()), c.ID)
 	updated, err := scanChannel(row)
 	if err != nil {
 		return Channel{}, fmt.Errorf("updating channel: %w", mapUnique(notFound(err)))
 	}
+	updated.Source = c.Source
 	return updated, nil
+}
+
+// openChannel replaces the sealed source of c with its plaintext.
+func (s *Store) openChannel(c *Channel) error {
+	plaintext, err := s.box.Open(c.Source, channelSourceAAD(c.ID))
+	if err != nil {
+		return fmt.Errorf("opening source of channel %d: %w", c.ID, err)
+	}
+	c.Source = string(plaintext)
+	return nil
 }
 
 // DeleteChannel removes a channel, or returns ErrNotFound.

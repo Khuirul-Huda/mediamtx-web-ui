@@ -12,15 +12,12 @@ import (
 	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
 )
 
-// serverKeyMaterialSetting is the store settings key holding the OPAQUE server keys.
-const serverKeyMaterialSetting = "opaque.server_key_material"
-
 // fakeCredentialLabel separates the fake-credential HMAC input from any other use of the seed.
 const fakeCredentialLabel = "fake:"
 
 // loadOrCreateKeys installs the stored server key material, creating it on first use.
 func (s *Service) loadOrCreateKeys(ctx context.Context) error {
-	raw, err := s.store.Setting(ctx, serverKeyMaterialSetting)
+	raw, err := s.store.SecretSetting(ctx, store.ServerKeyMaterialSetting)
 	if errors.Is(err, store.ErrNotFound) {
 		return s.createKeys(ctx)
 	}
@@ -40,7 +37,7 @@ func (s *Service) createKeys(ctx context.Context) error {
 		OPRFGlobalSeed: s.conf.GenerateOPRFSeed(),
 		Identity:       publicKey.Encode(),
 	}
-	if err := s.store.PutSetting(ctx, serverKeyMaterialSetting, material.Encode()); err != nil {
+	if err := s.store.PutSecretSetting(ctx, store.ServerKeyMaterialSetting, material.Encode()); err != nil {
 		return fmt.Errorf("storing server key material: %w", err)
 	}
 	return s.server.SetKeyMaterial(material)
