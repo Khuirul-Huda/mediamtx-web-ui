@@ -42,7 +42,7 @@ without padding. Times are RFC 3339 strings in UTC.
 
 | Method | Path | Answer |
 |---|---|---|
-| GET | `/me` | `{"name","role","streamToken":false}` |
+| GET | `/me` | `{"name","role"}` |
 | POST | `/me/password/start` | body `{"request"}` -> `{"flowId","response"}`; needs a login in the last 10 minutes, else 401 `sign in again to change your password` |
 | POST | `/me/password/finish` | body `{"flowId","record"}` -> 204; ends every session of the user, this one included (cookie cleared): sign in again with the new password |
 | POST | `/me/stream-token` | `{"token":"..."}` shown once; use as the password for RTSP/WebRTC/HLS reads with user = your name |
