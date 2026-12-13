@@ -14,7 +14,9 @@
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node --test \"tests/unit/**/*.test.js\"",
     "test:e2e": "playwright test",
-    "test:coverage": "node --test --experimental-test-coverage \"tests/unit/**/*.test.js\""
+    "test:coverage": "node --test --experimental-test-coverage \"tests/unit/**/*.test.js\"",
+    "build:wasm": "sh scripts/build-wasm.sh",
+    "test:wasm": "node --test \"web/test/**/*.test.mjs\""
   },
   "devDependencies": {
     "@playwright/test": "1.63.0"
