@@ -194,3 +194,15 @@ test('watch screenshots are saved for desktop and phone in both modes', async ({
     await page.screenshot({ path: path.join(SHOTS_DIR, `${name}.png`), fullPage: false });
   }
 });
+
+test('media styles load with the first media page, not before', async ({ page }) => {
+  const mediaStyles = page.locator('link[rel="stylesheet"][href="/css/media.css"]');
+  await page.goto('/#/account');
+  await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible();
+  await expect(mediaStyles).toHaveCount(0);
+
+  await page.goto('/#/watch');
+
+  await expect(page.getByRole('list', { name: 'Channel list' })).toBeVisible();
+  await expect(mediaStyles).toHaveCount(1);
+});

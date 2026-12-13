@@ -147,3 +147,21 @@ export async function attempt({ button, label, busyText, errorSlot }, action) {
     button.replaceChildren(label);
   }
 }
+
+/**
+ * Adds a stylesheet link to the document head once and resolves when it has loaded (or failed,
+ * so a missing file never blocks a page). `doc` is injectable for tests.
+ */
+export function ensureStylesheet(href, doc = document) {
+  if (doc.head.querySelector(`link[rel="stylesheet"][href="${href}"]`)) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    const link = doc.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.addEventListener('load', resolve, { once: true });
+    link.addEventListener('error', resolve, { once: true });
+    doc.head.append(link);
+  });
+}
