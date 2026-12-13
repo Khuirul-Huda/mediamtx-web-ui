@@ -96,4 +96,18 @@ test.describe('the recordings sheet on a small screen', () => {
         await expect(app.recordings.lastUpdated).toHaveText(/Updated: \d\d:\d\d:\d\d/);
         await app.mobile.expectSheetOpen();
     });
+
+    test('is closed by Escape only after the channel dialog that is on top of it', async ({ app }) => {
+        await app.open();
+        await app.mobile.recordingsButton.click();
+        await app.channels.addButton.click();
+        await expect(app.channels.modal.root).toBeVisible();
+
+        await app.page.keyboard.press('Escape');
+        await expect(app.channels.modal.root).toBeHidden();
+        await app.mobile.expectSheetOpen();
+
+        await app.page.keyboard.press('Escape');
+        await app.mobile.expectSheetClosed();
+    });
 });

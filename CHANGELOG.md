@@ -38,6 +38,8 @@ touches, and splits the code into layers (see [docs/ARCHITECTURE.md](docs/ARCHIT
 - **The page asked the server twice** for the first day when it opened on a saved channel. It asks once.
 - **"1 Clips" and "Found 1 recordings"** are now "1 Clip" and "Found 1 recording".
 - **The clip counter** is reset when a message replaces the list, instead of staying at its last value.
+- **Escape on a small screen closed the recordings sheet together with the channel dialog on top of it.** One press
+  now closes the dialog and the next closes the sheet.
 
 ### Changed
 

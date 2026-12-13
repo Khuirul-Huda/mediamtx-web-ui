@@ -29,6 +29,13 @@ export function hidePlaylist() {
     DOM.playlistPanel.classList.add('translate-y-full');
 }
 
+// Escape closes the recordings sheet, unless the channel dialog is open on top of it
+function hidePlaylistOnEscape(e) {
+    if (e.key !== 'Escape' || window.innerWidth >= 1024) return;
+    if (DOM.channelModal && !DOM.channelModal.classList.contains('hidden')) return;
+    hidePlaylist();
+}
+
 // Initialize mobile navigation
 export function initMobileNav() {
     if (DOM.menuBtn) {
@@ -55,13 +62,9 @@ export function initMobileNav() {
         });
     }
     
-    // ESC key to hide playlist (if modal is not open)
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && window.innerWidth < 1024 && 
-            DOM.channelModal && DOM.channelModal.classList.contains('hidden')) {
-            hidePlaylist();
-        }
-    });
+    // The capture phase, so this runs before the dialog's own Escape handler closes the dialog:
+    // that one Escape then closes only the dialog, and the next one closes the sheet under it.
+    document.addEventListener('keydown', hidePlaylistOnEscape, { capture: true });
     
     // Auto-hide playlist when clicking on a playlist item (mobile)
     if (DOM.playlistContainer) {
