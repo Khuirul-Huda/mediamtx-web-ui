@@ -6,3 +6,4 @@ coverage/
 .DS_Store
 web/wasm/*
 !web/wasm/README.md
+.cache/
