@@ -64,7 +64,7 @@ const (
 	setUserRecordSQL  = `UPDATE users SET record = ?, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?`
 	deleteUserSQL     = `DELETE FROM users WHERE id = ?`
 	addFailedLoginSQL = `UPDATE users SET failed_logins = failed_logins + 1 WHERE id = ? RETURNING failed_logins`
-	resetFailedSQL    = `UPDATE users SET failed_logins = 0 WHERE id = ?`
+	resetFailedSQL    = `UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?`
 	lockUserSQL       = `UPDATE users SET locked_until = ? WHERE id = ?`
 )
 
@@ -166,7 +166,7 @@ func (s *Store) AddFailedLogin(ctx context.Context, id int64) (int, error) {
 	return count, nil
 }
 
-// ResetFailedLogins sets the failed-login count back to zero.
+// ResetFailedLogins sets the failed-login count back to zero and clears any lock.
 func (s *Store) ResetFailedLogins(ctx context.Context, id int64) error {
 	if err := s.execOne(ctx, resetFailedSQL, id); err != nil {
 		return fmt.Errorf("resetting failed logins: %w", err)

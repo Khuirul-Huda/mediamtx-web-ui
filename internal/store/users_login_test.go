@@ -141,3 +141,30 @@ func mustDisable(t *testing.T, s *Store, id int64) {
 		t.Fatalf("DisableUser(%d): %v", id, err)
 	}
 }
+
+func TestResetFailedLoginsClearsLockedUntil(t *testing.T) {
+	// Arrange
+	s := openTestStore(t)
+	ctx := context.Background()
+	u := createTestUser(t, s, "gina")
+	if _, err := s.AddFailedLogin(ctx, u.ID); err != nil {
+		t.Fatalf("AddFailedLogin: %v", err)
+	}
+	if err := s.LockUser(ctx, u.ID, time.Now().Add(-time.Minute)); err != nil {
+		t.Fatalf("LockUser: %v", err)
+	}
+
+	// Act
+	if err := s.ResetFailedLogins(ctx, u.ID); err != nil {
+		t.Fatalf("ResetFailedLogins: %v", err)
+	}
+	got, err := s.UserByID(ctx, u.ID)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("UserByID: %v", err)
+	}
+	if got.FailedLogins != 0 || !got.LockedUntil.IsZero() {
+		t.Errorf("failures=%d locked=%v, want 0 and zero time", got.FailedLogins, got.LockedUntil)
+	}
+}
