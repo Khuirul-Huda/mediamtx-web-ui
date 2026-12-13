@@ -19,6 +19,7 @@
     "test:wasm": "node --test \"web/test/**/*.test.mjs\"",
     "test:web:unit": "node --test \"web/test/unit/**/*.test.mjs\"",
     "test:web:e2e": "playwright test -c web/playwright.config.mjs",
+    "test:real:e2e": "playwright test -c web/playwright.real.config.mjs",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs"
