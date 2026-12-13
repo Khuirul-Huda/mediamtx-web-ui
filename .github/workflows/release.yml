@@ -42,12 +42,10 @@ jobs:
       - name: Test
         run: go test -race -count=1 ./...
 
-      # GOTOOLCHAIN=local builds govulncheck with the Go from go.mod; an older
-      # toolchain cannot load these packages.
+      # Scan with the toolchain go.mod names (go env GOVERSION inside the module), not the
+      # one setup-go installed from the go line: that one lacks the toolchain's stdlib fixes.
       - name: Vulnerability check
-        env:
-          GOTOOLCHAIN: local
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+        run: GOTOOLCHAIN="$(go env GOVERSION)" go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
