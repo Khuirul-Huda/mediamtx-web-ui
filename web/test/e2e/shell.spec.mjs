@@ -4,6 +4,8 @@ import { resetFake, watchForProblems } from './support.mjs';
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 const ADMIN_ONLY = ['Users', 'Audit log', 'Notifications', 'Server'];
+// A ligature icon is about as wide as it is tall; an unknown name renders as several glyphs side by side.
+const MAX_ICON_ASPECT = 1.5;
 
 test.beforeEach(async ({ request }) => {
   await resetFake(request, { auth: 'signed-in' });
@@ -17,6 +19,24 @@ test('admin sees every section in the desktop rail', async ({ page }) => {
   for (const label of ['Watch', 'Paths', 'Clients', 'Storage', ...ADMIN_ONLY, 'Account']) {
     await expect(rail.getByRole('link', { name: label })).toBeVisible();
   }
+});
+
+test('every rail icon is one glyph of the icon font, not a run of fallback glyphs', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await page.goto('/#/watch');
+  await page.evaluate(() => document.fonts.ready);
+
+  const rail = page.getByRole('navigation', { name: 'Sections', exact: true });
+  const icons = await rail.locator('i.f7-icons').evaluateAll((nodes) => nodes.map((node) => {
+    // Measure the rendered text, not the element: the element may have a fixed width.
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const box = range.getBoundingClientRect();
+    return { name: node.textContent, ratio: box.width / box.height };
+  }));
+  expect(icons.length).toBeGreaterThan(0);
+  const wide = icons.filter((icon) => icon.ratio > MAX_ICON_ASPECT).map((icon) => icon.name);
+  expect(wide).toEqual([]);
 });
 
 test('viewer sees no admin or operator section in the rail', async ({ page, request }) => {
