@@ -7,6 +7,8 @@ A secure web UI for [MediaMTX](https://github.com/bluenviron/mediamtx). Watch li
 paths, users and clients. All of it ships as one small binary. Works with MediaMTX v1.21 and v1.22
 ([details](docs/guide/compatibility.md)).
 
+![The Watch page playing a live stream](docs/public/screenshot.png)
+
 ## Features
 
 - **Live video** over WebRTC, and **recordings** on a day timeline
