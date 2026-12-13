@@ -78,7 +78,8 @@ function captionFor(paths, selection) {
   if (!name) {
     return [];
   }
-  return [h('h2', { class: 'caption-name' }, name), h('span', { class: 'caption-path mono' }, selection.path)];
+  const heading = h('h2', { class: 'caption-name' }, name);
+  return name === selection.path ? [heading] : [heading, h('span', { class: 'caption-path mono' }, selection.path)];
 }
 
 function buildLayout(view) {

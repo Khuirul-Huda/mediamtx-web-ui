@@ -1,10 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { resetFake, watchForProblems } from './support.mjs';
-import path from 'node:path';
 
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
-const SHOTS_DIR = '/tmp/claude-0/s/698798477405/scratchpad/shots';
 const DAY = '2026-06-15';
 const RECORDINGS_HASH = `#/watch?path=cam%2Ffront&mode=recordings&day=${DAY}`;
 const LIVE_HASH = '#/watch?path=cam%2Ffront&mode=live';
@@ -25,6 +23,19 @@ test('watch lists the paths and adds a path when a paths event arrives', async (
   await request.post('/__test/paths', { data: { items: [...state.paths, attic] } });
 
   await expect(list).toContainText('cam/attic');
+});
+
+test('a path without a channel shows its path once, in the list and in the caption', async ({ page, request }) => {
+  const state = await (await request.get('/__test')).json();
+  const attic = { ...state.paths[0], name: 'cam/attic', channel: null, online: true };
+  await request.post('/__test/paths', { data: { items: [attic] } });
+  await page.goto('/#/watch?path=cam%2Fattic&mode=live');
+
+  const row = page.getByRole('list', { name: 'Channel list' }).getByRole('link');
+  await expect(row).toHaveText(/cam\/attic/);
+  expect((await row.innerText()).match(/cam\/attic/g)).toHaveLength(1);
+  await expect(page.locator('.caption-name')).toHaveText('cam/attic');
+  await expect(page.locator('.caption-path')).toHaveCount(0);
 });
 
 test('recordings draw one bar per span and a click requests playback from the clicked moment', async ({ page }) => {
@@ -203,7 +214,7 @@ test('recordings mode on the watch page has no console errors or CSP violations'
   expect(problems).toEqual([]);
 });
 
-test('watch screenshots are saved for desktop and phone in both modes', async ({ page }) => {
+test('watch screenshots are saved for desktop and phone in both modes', async ({ page }, testInfo) => {
   for (const [name, viewport, hash] of [
     ['watch-live-desktop', DESKTOP, LIVE_HASH],
     ['watch-recordings-desktop', DESKTOP, RECORDINGS_HASH],
@@ -213,7 +224,7 @@ test('watch screenshots are saved for desktop and phone in both modes', async ({
     await page.setViewportSize(viewport);
     await page.goto(hash);
     await expect(page.getByRole('list', { name: 'Channel list' })).toContainText('Front door');
-    await page.screenshot({ path: path.join(SHOTS_DIR, `${name}.png`), fullPage: false });
+    await page.screenshot({ path: testInfo.outputPath(`${name}.png`), fullPage: false });
   }
 });
 

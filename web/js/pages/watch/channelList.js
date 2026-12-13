@@ -41,6 +41,11 @@ function statusText(path) {
     path.online ? ONLINE_LABEL : OFFLINE_LABEL);
 }
 
+/** The path in mono before the status, left out when the name shown already is the path. */
+function pathBeforeStatus(path) {
+  return channelName(path) === path.name ? [] : [h('span', { class: 'mono' }, path.name), ' · '];
+}
+
 function channelRow(path, selectedPath, hrefFor) {
   const selected = path.name === selectedPath;
   return h('li', {},
@@ -48,7 +53,7 @@ function channelRow(path, selectedPath, hrefFor) {
       ring(path),
       h('span', { class: 'chan-text' },
         h('span', { class: 'chan-name' }, channelName(path)),
-        h('span', { class: 'chan-meta' }, h('span', { class: 'mono' }, path.name), ' · ', statusText(path))),
+        h('span', { class: 'chan-meta' }, ...pathBeforeStatus(path), statusText(path))),
       path.recording ? h('span', { class: 'rec-dot', title: 'Recording', 'aria-label': 'Recording' }) : null));
 }
 
