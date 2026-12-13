@@ -40,9 +40,24 @@ func TestRecordingsListGetPlaybackAndDeleteWorkTogether(t *testing.T) {
 	assertPlaybackStreams(t, srv, path, first.Start)
 
 	mustNoError(t, client.DeleteSegment(ctx, path, first.Start))
-	after := recordedSegments(t, srv, path)
-	if len(after) != len(segments)-1 {
-		t.Fatalf("segments after delete = %d, want %d", len(after), len(segments)-1)
+	assertOnlySegmentDeleted(t, segments, recordedSegments(t, srv, path))
+}
+
+// assertOnlySegmentDeleted checks that the first segment of before is gone and every other one is still listed.
+// MediaMTX may close one more segment after before was read, so after is not compared by length.
+func assertOnlySegmentDeleted(t *testing.T, before, after []mtx.RecordingSegment) {
+	t.Helper()
+	listed := make(map[time.Time]bool, len(after))
+	for _, seg := range after {
+		listed[seg.Start.UTC()] = true
+	}
+	if listed[before[0].Start.UTC()] {
+		t.Fatalf("deleted segment %s is still listed", before[0].Start)
+	}
+	for _, seg := range before[1:] {
+		if !listed[seg.Start.UTC()] {
+			t.Fatalf("segment %s was removed with the deleted one", seg.Start)
+		}
 	}
 }
 
