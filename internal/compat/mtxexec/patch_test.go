@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"testing"
 	"time"
+
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtxtest"
 )
 
 // patchPath is the path the PATCH tests create through the mtx client.
@@ -80,7 +82,7 @@ func TestPatchWithTheSameValueDoesNotRestartRunOnInit(t *testing.T) {
 // the next reader without a restart.
 func TestRunOnReadSetByPatchFiresForTheNextReader(t *testing.T) {
 	fx := newFixture(t)
-	rtsp := freeAddr(t)
+	rtsp := mtxtest.FreeTCPAddr(t)
 	srv := startServerOn(t, rtsp, "")
 	client := clientFor(srv)
 	ctx := context.Background()

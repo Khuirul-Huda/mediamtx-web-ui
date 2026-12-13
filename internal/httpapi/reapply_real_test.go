@@ -3,7 +3,6 @@ package httpapi
 import (
 	"encoding/json"
 	"fmt"
-	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -12,6 +11,7 @@ import (
 	"time"
 
 	"bytes"
+
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtxtest"
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/secretbox"
@@ -34,7 +34,7 @@ func TestRealReapplyRestoresChannelAndGlobalChangesAfterRestart(t *testing.T) {
 	if binary == "" {
 		t.Skipf("set %s to a MediaMTX binary to run this test", mtxtest.BinaryEnv)
 	}
-	mediaAPI := freeLoopback(t)
+	mediaAPI := mtxtest.FreeTCPAddr(t)
 	config := writeRealConfig(t, mediaAPI)
 	media := startRealMediaMTX(t, binary, config, mediaAPI)
 	s := realServer(t, mediaAPI)
@@ -62,17 +62,6 @@ func TestRealReapplyRestoresChannelAndGlobalChangesAfterRestart(t *testing.T) {
 
 // realMediaMTX is a MediaMTX process that tests can stop and start again on the same ports.
 type realMediaMTX struct{ cmd *exec.Cmd }
-
-// freeLoopback returns a loopback address whose port was free a moment ago.
-func freeLoopback(t *testing.T) string {
-	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("listen: %v", err)
-	}
-	defer l.Close()
-	return l.Addr().String()
-}
 
 // writeRealConfig writes a mediamtx.yml with one path of its own and an API on mediaAPI.
 func writeRealConfig(t *testing.T, mediaAPI string) string {

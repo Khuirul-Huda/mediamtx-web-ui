@@ -2,13 +2,14 @@ package mtxapi
 
 import (
 	"fmt"
-	"net"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtxtest"
 
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
 )
@@ -33,32 +34,10 @@ type server struct {
 func newAddresses(t *testing.T) addresses {
 	t.Helper()
 	return addresses{
-		api: freeAddr(t), playback: freeAddr(t), webrtc: freeAddr(t), metrics: freeAddr(t),
-		rtsp: freeAddr(t), rtsps: freeAddr(t), rtmp: freeAddr(t), rtmps: freeAddr(t), srt: freeAddr(t),
-		hls: freeAddr(t), moq: freeAddr(t), moqQUIC: freeAddr(t), webrtcUDP: freeUDPAddr(t),
+		api: mtxtest.FreeTCPAddr(t), playback: mtxtest.FreeTCPAddr(t), webrtc: mtxtest.FreeTCPAddr(t), metrics: mtxtest.FreeTCPAddr(t),
+		rtsp: mtxtest.FreeTCPAddr(t), rtsps: mtxtest.FreeTCPAddr(t), rtmp: mtxtest.FreeTCPAddr(t), rtmps: mtxtest.FreeTCPAddr(t), srt: mtxtest.FreeTCPAddr(t),
+		hls: mtxtest.FreeTCPAddr(t), moq: mtxtest.FreeTCPAddr(t), moqQUIC: mtxtest.FreeTCPAddr(t), webrtcUDP: mtxtest.FreeUDPAddr(t),
 	}
-}
-
-// freeAddr returns a loopback host:port that is free right now.
-func freeAddr(t *testing.T) string {
-	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer l.Close()
-	return l.Addr().String()
-}
-
-// freeUDPAddr returns a loopback UDP host:port that is free right now.
-func freeUDPAddr(t *testing.T) string {
-	t.Helper()
-	c, err := net.ListenPacket("udp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer c.Close()
-	return c.LocalAddr().String()
 }
 
 // requireBinary skips the test unless MTXUI_MEDIAMTX_BIN is set and names a file.

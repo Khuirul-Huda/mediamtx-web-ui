@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtxtest"
 )
 
 // startupTimeout bounds how long a MediaMTX that should refuse its config may take to exit.
@@ -37,7 +39,7 @@ func runExpectingRefusal(t *testing.T, extra string) string {
 	binary := requireBinary(t)
 	dir := t.TempDir()
 	cfg := filepath.Join(dir, "mediamtx.yml")
-	writeFile(t, cfg, baseConfig(freeAddr(t), freeAddr(t))+extra)
+	writeFile(t, cfg, baseConfig(mtxtest.FreeTCPAddr(t), mtxtest.FreeTCPAddr(t))+extra)
 	ctx, cancel := context.WithTimeout(context.Background(), startupTimeout)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, binary, cfg).CombinedOutput()

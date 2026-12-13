@@ -2,13 +2,14 @@ package mtxexec
 
 import (
 	"fmt"
-	"net"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtxtest"
 )
 
 // server is a running MediaMTX started by a test.
@@ -20,17 +21,6 @@ type server struct {
 	exited chan struct{} // closed once the process has been waited for
 	log    *os.File
 	cfg    string
-}
-
-// freeAddr returns a loopback host:port that is free right now.
-func freeAddr(t *testing.T) string {
-	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer l.Close()
-	return l.Addr().String()
 }
 
 // baseConfig enables only the RTSP and control API servers, on the given addresses.
@@ -55,7 +45,7 @@ moq: no
 // skips the test when MTXUI_MEDIAMTX_BIN is unset and stops MediaMTX when the test ends.
 func startServer(t *testing.T, extraYAML string) *server {
 	t.Helper()
-	return startServerOn(t, freeAddr(t), extraYAML)
+	return startServerOn(t, mtxtest.FreeTCPAddr(t), extraYAML)
 }
 
 // bindAttempts is how many times a start is retried with a fresh API port. A port reserved by
@@ -70,7 +60,7 @@ func startServerOn(t *testing.T, rtspAddr, extraYAML string) *server {
 	srv := &server{rtsp: rtspAddr, dir: dir}
 	srv.cfg = filepath.Join(dir, "mediamtx.yml")
 	for attempt := 1; ; attempt++ {
-		apiAddr := freeAddr(t)
+		apiAddr := mtxtest.FreeTCPAddr(t)
 		srv.api = "http://" + apiAddr
 		writeFile(t, srv.cfg, baseConfig(apiAddr, rtspAddr)+extraYAML)
 		srv.start(t, requireBinary(t))

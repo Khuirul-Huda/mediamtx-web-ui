@@ -35,8 +35,8 @@ func TestRealMonitoringStoresEveryChannelEventThroughCurlHooks(t *testing.T) {
 		t.Skipf("set %s to a MediaMTX binary to run this test", mtxtest.BinaryEnv)
 	}
 	requireTestFFmpeg(t)
-	mediaAPI := freeLoopback(t)
-	rtsp := freeLoopback(t)
+	mediaAPI := mtxtest.FreeTCPAddr(t)
+	rtsp := mtxtest.FreeTCPAddr(t)
 	config := writeMonitorConfig(t, mediaAPI, rtsp)
 	startRealMediaMTX(t, binary, config, mediaAPI)
 	s, hookBase := realMonitoringServer(t, mediaAPI)

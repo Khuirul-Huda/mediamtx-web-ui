@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -68,12 +67,12 @@ func Start(t *testing.T, opts Options) *Instance {
 func newInstance(t *testing.T) *Instance {
 	dir := t.TempDir()
 	return &Instance{
-		API:      "http://" + freeTCPAddr(t),
-		Playback: "http://" + freeTCPAddr(t),
-		WebRTC:   "http://" + freeTCPAddr(t),
-		Metrics:  "http://" + freeTCPAddr(t),
-		HLS:      "http://" + freeTCPAddr(t),
-		RTSP:     "rtsp://" + freeTCPAddr(t),
+		API:      "http://" + FreeTCPAddr(t),
+		Playback: "http://" + FreeTCPAddr(t),
+		WebRTC:   "http://" + FreeTCPAddr(t),
+		Metrics:  "http://" + FreeTCPAddr(t),
+		HLS:      "http://" + FreeTCPAddr(t),
+		RTSP:     "rtsp://" + FreeTCPAddr(t),
 		Dir:      dir,
 	}
 }
@@ -108,7 +107,7 @@ pathDefaults:
 paths:
   all_others:
 `, host(inst.API), host(inst.Metrics), host(inst.Playback), inst.RTSP[len("rtsp://"):],
-		host(inst.HLS), host(inst.WebRTC), freeUDPAddr(t), opts.ExtraYAML,
+		host(inst.HLS), host(inst.WebRTC), FreeUDPAddr(t), opts.ExtraYAML,
 		filepath.Join(inst.Dir, "recordings", "%path", "%Y-%m-%d_%H-%M-%S-%f"), segmentLength)
 }
 
@@ -136,24 +135,6 @@ func (inst *Instance) Publish(t *testing.T, path string) {
 		}
 	})
 	waitForHTTP(t, inst.API+"/v3/paths/get/"+path)
-}
-
-func freeTCPAddr(t *testing.T) string {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer l.Close()
-	return l.Addr().String()
-}
-
-func freeUDPAddr(t *testing.T) string {
-	c, err := net.ListenPacket("udp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer c.Close()
-	return c.LocalAddr().String()
 }
 
 func waitForHTTP(t *testing.T, url string) {

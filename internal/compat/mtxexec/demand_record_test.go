@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"testing"
 	"time"
+
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtxtest"
 )
 
 // TestRunOnDemandStartsThePublisherAndRunOnUnDemandFiresAfterTheReaderLeaves proves that a reader
@@ -14,7 +16,7 @@ import (
 func TestRunOnDemandStartsThePublisherAndRunOnUnDemandFiresAfterTheReaderLeaves(t *testing.T) {
 	fx := newFixture(t)
 	const path = "cam/demand"
-	rtsp := freeAddr(t)
+	rtsp := mtxtest.FreeTCPAddr(t)
 	source := "ffmpeg -hide_banner -loglevel error -re -f lavfi -i testsrc=size=160x120:rate=25" +
 		" -c:v libx264 -preset ultrafast -pix_fmt yuv420p -f rtsp -rtsp_transport tcp rtsp://" + rtsp + "/$MTX_PATH"
 	srv := startServerOn(t, rtsp, "paths:\n  "+path+`:

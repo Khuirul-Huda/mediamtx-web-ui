@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 	"time"
+
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtxtest"
 )
 
 // TestRunOnInitReceivesInterruptWhenServerStops proves that a long-running hook is sent an
@@ -61,7 +63,7 @@ func TestRunOnInitRestartFlagControlsRerunAfterExit(t *testing.T) {
 func TestRunOnInitFFmpegPublisherMakesThePathReady(t *testing.T) {
 	requireFFmpeg(t)
 	const path = "cam/self"
-	rtsp := freeAddr(t)
+	rtsp := mtxtest.FreeTCPAddr(t)
 	publish := "ffmpeg -hide_banner -loglevel error -re -f lavfi -i testsrc=size=160x120:rate=25" +
 		" -c:v libx264 -preset ultrafast -pix_fmt yuv420p -f rtsp -rtsp_transport tcp rtsp://" + rtsp + "/$MTX_PATH"
 	srv := startServerOn(t, rtsp, "paths:\n  "+path+":\n    runOnInit: '"+publish+"'\n")
