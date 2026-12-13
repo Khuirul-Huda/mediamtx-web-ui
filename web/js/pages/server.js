@@ -4,6 +4,7 @@ import { h, field } from '../lib/dom.js';
 import { pageHeader } from '../shell.js';
 import { formatAbsolute, formatBytes } from '../lib/format.js';
 import { changedGlobalKeys, restorePath } from './serverOverlay.js';
+import { connectionsCard } from './serverMonitoring.js';
 
 const CONFIG_PATH = '/server/config/global';
 const INFO_PATH = '/server/info';
@@ -175,6 +176,7 @@ export function render(container, context) {
     pageHeader({ title: 'Server', subtitle: 'MediaMTX status and global settings' }),
     h('div', { class: 'page-body stack' },
       view.info,
+      connectionsCard(context.api),
       h('section', { class: 'stack', 'aria-labelledby': 'edit-h' }, h('h2', { id: 'edit-h' }, 'Common settings'), view.editable),
       h('section', { class: 'stack', 'aria-labelledby': 'all-h' }, h('h2', { id: 'all-h' }, 'All settings'), searchBox(view), view.groups)));
   loadInfo(view);

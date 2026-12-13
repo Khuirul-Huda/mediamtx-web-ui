@@ -146,7 +146,8 @@ does with a local MediaMTX. The callback port 9180 stays on the private network;
   without Docker: see [All options](./options) for `--mtx-api` and the other MediaMTX addresses.
 - The bundle uses the fixed addresses `172.30.0.0/24`. Change them in both files if they clash with your network.
 - The bundled MediaMTX image has no shell and no `curl`, so it has no Docker health check of its own. mtx-ui
-  checks MediaMTX through its API.
+  checks MediaMTX through its API. For the same reason [Monitoring](./monitoring) does not work with the bundle:
+  its hooks run `curl` inside the MediaMTX container.
 - Live viewing in the browser through the bundle is not tested yet. WebRTC sends the video over UDP straight from
   MediaMTX to the browser, so it likely needs MediaMTX's WebRTC UDP port published and `webrtcAdditionalHosts`
   set to this machine's address. Recordings play through mtx-ui and do not need this.

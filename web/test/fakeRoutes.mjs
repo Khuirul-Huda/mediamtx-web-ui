@@ -69,7 +69,48 @@ function seedRecordings() {
 /** The media part of the in-memory state, seeded like the rest of the fake. */
 export function mediaSeed() {
   const channels = seedChannels();
-  return { channels, nextChannelId: 4, paths: seedPaths(channels), clients: seedClients(), recordings: seedRecordings() };
+  return { channels, nextChannelId: 4, paths: seedPaths(channels), clients: seedClients(), recordings: seedRecordings(), activity: seedActivity() };
+}
+
+// Monitoring events, newest first. cam/garage refuses monitoring with a runOn conflict, cam/yard with an unreachable mtx-ui.
+const MONITOR_CONFLICT_PATH = 'cam/garage';
+const MONITOR_UNREACHABLE_PATH = 'cam/front';
+const CONFLICT_MESSAGE = 'runOnRead already runs another command; mtx-ui will not replace it';
+const UNREACHABLE_MESSAGE = 'MediaMTX could not reach mtx-ui at http://127.0.0.1:9180, or curl is not installed where MediaMTX runs';
+
+function seedActivity() {
+  return [
+    { id: 3, path: 'cam/front', event: 'online', at: '2026-06-15T10:02:00Z', details: { sourceId: 'src-1', sourceType: 'rtspSession' } },
+    { id: 2, path: 'cam/front', event: 'read', at: '2026-06-15T10:01:00Z', details: { readerId: '7', readerType: 'rtspSession' } },
+    { id: 1, path: 'cam/garage', event: 'online', at: '2026-06-15T10:00:00Z', details: {} },
+  ];
+}
+
+function setMonitoring(state, id, body) {
+  const target = state.channels.find((c) => String(c.id) === id);
+  if (!target) {
+    return notFound('channel');
+  }
+  if (target.path === MONITOR_CONFLICT_PATH) {
+    return reply(409, { error: CONFLICT_MESSAGE });
+  }
+  if (target.path === MONITOR_UNREACHABLE_PATH) {
+    return reply(502, { error: UNREACHABLE_MESSAGE });
+  }
+  target.monitored = body.enabled === true;
+  return reply(200, target);
+}
+
+function activityPage(state, query) {
+  const path = query.get('path') ?? '';
+  const event = query.get('event') ?? '';
+  const before = Number(query.get('before') ?? Infinity);
+  const limit = Number(query.get('limit') ?? 100);
+  const items = state.activity
+    .filter((e) => (!path || e.path === path) && (!event || e.event === event) && e.id < before)
+    .sort((a, b) => b.id - a.id)
+    .slice(0, limit);
+  return reply(200, { items });
 }
 
 function spansFor(path, startIso) {
@@ -166,6 +207,8 @@ export const MEDIA_ROUTES = [
   ['GET', /^\/channels$/, 'viewer', (s) => reply(200, { items: s.channels })],
   ['POST', /^\/channels$/, 'operator', (s, req) => createChannel(s, req.body)],
   ['PATCH', /^\/channels\/([^/]+)$/, 'operator', (s, req) => patchChannel(s, req.match[1], req.body)],
+  ['PUT', /^\/channels\/([^/]+)\/monitoring$/, 'operator', (s, req) => setMonitoring(s, req.match[1], req.body)],
+  ['GET', /^\/activity$/, 'operator', (s, req) => activityPage(s, req.query)],
   ['DELETE', /^\/channels\/([^/]+)$/, 'operator', (s, req) => deleteChannel(s, req.match[1])],
   ['GET', /^\/clients$/, 'operator', (s) => reply(200, { items: s.clients })],
   ['POST', /^\/clients\/([^/]+)\/([^/]+)\/kick$/, 'operator', (s, req) => kickClient(s, req.match[1], req.match[2])],

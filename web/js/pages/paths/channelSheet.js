@@ -4,6 +4,7 @@
 import { h, field } from '../../lib/dom.js';
 import { channelValues, changedFields, createBody } from './channelPayload.js';
 import { rowsFromExtras, extrasFromRows } from './extraRows.js';
+import { monitoringControl } from './monitoringControl.js';
 
 const NAME_ID = 'channel-name';
 const PATH_ID = 'channel-path';
@@ -107,6 +108,7 @@ export function openChannelSheet({ api, toast, channel = null, admin = false, on
   const section = admin ? extrasSection(initial.extra, api) : null;
   const form = h('form', { class: 'stack', 'aria-label': channel ? EDIT_TITLE : ADD_TITLE }, ...formFields(initial),
     ...(section ? [section.element] : []),
+    ...(channel?.managed ? [monitoringControl({ api, channel })] : []),
     h('div', { class: 'row-end' },
       h('button', { type: 'button', class: 'btn btn-tonal', onClick: () => dialog.close() }, CANCEL_LABEL),
       h('button', { type: 'submit', class: 'btn btn-primary' }, SAVE_LABEL)));

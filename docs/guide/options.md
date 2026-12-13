@@ -24,6 +24,7 @@ self-signed certificate if you use one. Only the owner can read it. Back it up l
 | | `MTXUI_MTX_USER`, `MTXUI_MTX_PASS` | the service login, see [Connect MediaMTX](./connect-mediamtx) |
 | | `MTXUI_MTX_PASS_FILE` | the service password read from a file (one trailing newline removed); not together with `MTXUI_MTX_PASS` |
 | `--callback-listen` | `MTXUI_CALLBACK_LISTEN` | `127.0.0.1:9180` |
+| `--hook-base-url` | `MTXUI_HOOK_BASE_URL` | `http://` plus `--callback-listen`; the base URL that monitoring hooks post to, for example `http://mtx-ui.internal:9180`. Only `http://` or `https://`, a host and a port, no path, spaces or quotes. See [Monitoring](./monitoring) |
 | `--auth-callback-from` | `MTXUI_AUTH_CALLBACK_FROM` | only this computer may ask who may watch |
 
 MediaMTX calls mtx-ui on the callback listener. It is plain HTTP and serves only `/api/v1/mtx/*`; the web UI

@@ -15,11 +15,12 @@ type Channel struct {
 	Description string
 	Record      bool
 	Managed     bool // Managed: mtx-ui created the MediaMTX path config
+	Monitored   bool // Monitored: MediaMTX reports this channel's events to mtx-ui through hooks
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }
 
-const channelColumns = `id, name, path, source, description, record, managed, created_at, updated_at`
+const channelColumns = `id, name, path, source, description, record, managed, monitored, created_at, updated_at`
 
 const (
 	insertChannelSQL = `INSERT INTO channels (name, path, source, description, record, managed, created_at, updated_at)
@@ -132,17 +133,18 @@ func (s *Store) DeleteChannel(ctx context.Context, id int64) error {
 
 func scanChannel(row rowScanner) (Channel, error) {
 	var (
-		c                  Channel
-		record, managed    int
-		createdMs, updated int64
+		c                          Channel
+		record, managed, monitored int
+		createdMs, updated         int64
 	)
 	err := row.Scan(&c.ID, &c.Name, &c.Path, &c.Source, &c.Description,
-		&record, &managed, &createdMs, &updated)
+		&record, &managed, &monitored, &createdMs, &updated)
 	if err != nil {
 		return Channel{}, err
 	}
 	c.Record = record != 0
 	c.Managed = managed != 0
+	c.Monitored = monitored != 0
 	c.CreatedAt = fromMillis(createdMs)
 	c.UpdatedAt = fromMillis(updated)
 	return c, nil

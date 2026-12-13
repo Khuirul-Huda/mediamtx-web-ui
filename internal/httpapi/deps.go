@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/auth"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/monitor"
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
@@ -51,6 +52,14 @@ type Store interface {
 	OverlayEntries(ctx context.Context, scope, name string) ([]store.OverlayEntry, error)
 	DeleteOverlayEntry(ctx context.Context, scope, name, key string) error
 	DeleteOverlayPath(ctx context.Context, name string) error
+	ChannelByPath(ctx context.Context, path string) (store.Channel, error)
+	SetChannelMonitored(ctx context.Context, id int64, monitored bool) error
+	AppendMonitorEvent(ctx context.Context, e store.MonitorEvent) (int64, error)
+	ListMonitorEvents(ctx context.Context, q store.MonitorQuery) ([]store.MonitorEvent, error)
+	SecretSetting(ctx context.Context, key string) ([]byte, error)
+	PutSecretSetting(ctx context.Context, key string, value []byte) error
+	Setting(ctx context.Context, key string) ([]byte, error)
+	PutSetting(ctx context.Context, key string, value []byte) error
 }
 
 // MediaMTX is the part of mtx.Client the HTTP layer uses.
@@ -108,4 +117,8 @@ type Config struct {
 	AuthCallbackFrom []netip.Prefix
 	// TrustedProxies lists proxies whose X-Forwarded-For is believed.
 	TrustedProxies []netip.Prefix
+	// HookBaseURL is the base URL MediaMTX's monitoring hooks post to, for example http://127.0.0.1:9180.
+	HookBaseURL string
+	// EventSinks receive every monitoring event after it is stored, in addition to the Activity page.
+	EventSinks []monitor.EventSink
 }

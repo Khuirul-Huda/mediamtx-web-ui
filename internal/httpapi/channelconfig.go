@@ -44,7 +44,7 @@ func (s *Server) addChannelConfig(ctx context.Context, ch store.Channel, extras 
 	if err := s.ensurePathFree(ctx, ch.Path); err != nil {
 		return err
 	}
-	body, err := pathConfigBody(ch, extras)
+	body, err := s.pathConfigFor(ctx, ch, extras)
 	if err != nil {
 		return err
 	}
@@ -83,7 +83,13 @@ func (s *Server) patchChannelConfig(ctx context.Context, ch store.Channel, extra
 // syncChannelConfig makes the MediaMTX config follow an updated channel.
 func (s *Server) syncChannelConfig(ctx context.Context, c channelChange) error {
 	if !c.next.Managed {
-		return s.releaseChannelConfig(ctx, c.old)
+		if err := s.releaseChannelConfig(ctx, c.old); err != nil {
+			return err
+		}
+		if c.old.Monitored {
+			return wrapStoreError(s.cfg.Store.SetChannelMonitored(ctx, c.next.ID, false))
+		}
+		return nil
 	}
 	if !c.old.Managed || c.old.Path != c.next.Path {
 		if err := s.addChannelConfig(ctx, c.next, c.nextExtra); err != nil {
@@ -128,4 +134,23 @@ func (s *Server) rollbackPathConfig(ctx context.Context, name string) {
 	if err := s.deletePathConfig(ctx, name); err != nil {
 		logf("rolling back path config %s failed: %v", name, err)
 	}
+}
+
+// pathConfigFor returns the add body of ch: its settings, and the monitoring hooks when the channel is monitored.
+func (s *Server) pathConfigFor(ctx context.Context, ch store.Channel, extras extraSettings) (json.RawMessage, error) {
+	if !ch.Monitored {
+		return pathConfigBody(ch, extras)
+	}
+	settings, err := pathSettings(ch, extras)
+	if err != nil {
+		return nil, err
+	}
+	hooks, err := s.channelHookCommands(ctx, ch.Path)
+	if err != nil {
+		return nil, err
+	}
+	for key, command := range hooks {
+		settings[key] = encodeScalar(command)
+	}
+	return encodeObject(settings)
 }

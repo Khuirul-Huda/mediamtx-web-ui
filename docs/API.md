@@ -85,6 +85,9 @@ without padding. Times are RFC 3339 strings in UTC.
 | POST | `/channels` | `{"name","path","source","description","record","extra"}` | 201 `Channel`. When `source` is set or `record` is true, mtx-ui adds the MediaMTX path config and marks the channel `managed`. A path MediaMTX already has is refused with 409. |
 | PATCH | `/channels/{id}` | any of the fields, and `extra` (see below) | `Channel`; managed path config patched to match. A managed channel moved to a path MediaMTX already has is refused with 409. |
 | DELETE | `/channels/{id}` | | 204; a managed path config is deleted from MediaMTX |
+| PUT | `/channels/{id}/monitoring` | `{"enabled":true\|false}` | `Channel` (with `monitored`). Turning it on probes MediaMTX and writes the monitoring hooks; 409 when a hook key holds another command or the path is missing, 502 when MediaMTX cannot reach mtx-ui, 400 for an unmanaged channel. See [Monitoring](./guide/monitoring). |
+| GET | `/activity?path=&event=&before=&limit=` | | `{"items":[{"id","path","event","at","details"}]}`, newest first, at most 100 (`limit` 1 to 100); `before` is an item id |
+| GET | `/activity/stream?path=` | | server-sent events: one `activity` event per new monitoring event for `path` |
 
 `Channel` has `extra`: the extra MediaMTX path settings of a managed channel, as `{"<key>": <value>}` with secrets masked. `extra` in a create or update holds the settings to keep; `{}` clears them. A key must be a path default (not `name`, `source` or `record`) and have the same JSON type as its default, else 400. Only an admin may add or change a `runOn...` key or `recordPath` (403 otherwise). Only a managed channel may have extras (400 otherwise).
 | GET | `/clients` | | `{"items":[{"kind","id","created","remoteAddr","state","path","query","userAgent","inboundBytes","outboundBytes"}]}` |
@@ -110,10 +113,16 @@ without padding. Times are RFC 3339 strings in UTC.
 | DELETE | `/server/config/path-defaults/{key}` | | 204; same as above for path defaults |
 | GET | `/server/config/overlay` | | `{"items":[{"scope":"global"\|"pathdefaults","name","key","value","base"}]}`: every setting mtx-ui changed, with secrets masked |
 | GET | `/server/config/paths` | | `{"items":[PathConf]}` |
+| GET | `/server/monitoring` | | `{"connections":true\|false,"mode":"extended\|basic"}` |
+| PUT | `/server/monitoring` | `{"connections":true\|false}` | the same body. Turning it on sets `runOnConnect` and `runOnDisconnect` globally and reloads MediaMTX; 409 when either key holds another command. |
 
 Every change (sign in/out, setup, enrollment, user and channel changes, kicks,
 segment deletes, config patches, stream token rotation, refused MediaMTX auth)
 is written to the audit log.
+
+## MediaMTX monitoring hook (`POST /mtx/hook/{event}`)
+
+Called by MediaMTX's curl hooks on the callback listener only. The path is in `?path=` and the token in the `X-MTXUI-Hook` header. A JSON body of text values carries the event's details. Answers 204; 400 for an unknown event or a body that is not JSON; 401 for a wrong token; 404 when monitoring is not on for the path; 413 for a body over 4 KiB.
 
 ## MediaMTX HTTP auth (`POST /mtx/auth`)
 

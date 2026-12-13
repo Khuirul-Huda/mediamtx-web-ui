@@ -25,6 +25,7 @@ type channelView struct {
 	Description string         `json:"description"`
 	Record      bool           `json:"record"`
 	Managed     bool           `json:"managed"`
+	Monitored   bool           `json:"monitored"`
 	Extra       map[string]any `json:"extra"`
 	CreatedAt   time.Time      `json:"createdAt"`
 	UpdatedAt   time.Time      `json:"updatedAt"`
@@ -53,6 +54,7 @@ func newChannelView(ch store.Channel) channelView {
 		Description: ch.Description,
 		Record:      ch.Record,
 		Managed:     ch.Managed,
+		Monitored:   ch.Monitored,
 		Extra:       map[string]any{},
 		CreatedAt:   ch.CreatedAt.UTC(),
 		UpdatedAt:   ch.UpdatedAt.UTC(),

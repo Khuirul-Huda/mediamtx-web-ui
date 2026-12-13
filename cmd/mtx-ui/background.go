@@ -17,12 +17,14 @@ const (
 	sessionSweepInterval = time.Minute
 	auditPruneInterval   = 24 * time.Hour
 	auditRetention       = 180 * 24 * time.Hour
+	monitorPruneInterval = 24 * time.Hour
+	monitorRetention     = 30 * 24 * time.Hour
 )
 
 // runBackground runs the event hub and the maintenance loops until ctx ends.
 func runBackground(ctx context.Context, st *stack, logger *slog.Logger) {
 	var loops sync.WaitGroup
-	loops.Add(4)
+	loops.Add(5)
 	go func() {
 		defer loops.Done()
 		st.api.Run(ctx)
@@ -43,6 +45,12 @@ func runBackground(ctx context.Context, st *stack, logger *slog.Logger) {
 		defer loops.Done()
 		every(ctx, auditPruneInterval, func(ctx context.Context) {
 			pruneAudit(ctx, st.store, logger)
+		})
+	}()
+	go func() {
+		defer loops.Done()
+		every(ctx, monitorPruneInterval, func(ctx context.Context) {
+			pruneMonitor(ctx, st.store, logger)
 		})
 	}()
 	loops.Wait()
@@ -93,5 +101,17 @@ func pruneAudit(ctx context.Context, st *store.Store, logger *slog.Logger) {
 	}
 	if deleted > 0 {
 		logger.Info("pruned audit log", "entries", deleted)
+	}
+}
+
+// pruneMonitor deletes monitoring events older than the retention period.
+func pruneMonitor(ctx context.Context, st *store.Store, logger *slog.Logger) {
+	deleted, err := st.PruneMonitorEvents(ctx, time.Now().Add(-monitorRetention))
+	if err != nil {
+		logger.Error("pruning monitoring events failed", "error", err)
+		return
+	}
+	if deleted > 0 {
+		logger.Info("pruned monitoring events", "events", deleted)
 	}
 }

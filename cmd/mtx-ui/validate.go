@@ -8,6 +8,8 @@ import (
 	"net/url"
 
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/httpapi"
+
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/monitor"
 )
 
 // validate reports the first configuration that would expose mtx-ui unsafely or cannot work.
@@ -19,6 +21,7 @@ func (s settings) validate() error {
 		checkAuthExposure,
 		checkPlainHTTPExposure,
 		checkCallbackListen,
+		checkHookBase,
 	}
 	for _, check := range checks {
 		if err := check(s); err != nil {
@@ -84,6 +87,17 @@ func checkPlainHTTPExposure(s settings) error {
 		return nil
 	}
 	return errors.New("a non-loopback --listen without TLS needs --insecure-plain-http or a TLS option")
+}
+
+// checkHookBase validates the monitoring hook base URL when one is set.
+func checkHookBase(s settings) error {
+	if s.hookBaseURL == "" {
+		return nil
+	}
+	if err := monitor.ValidateHookBase(s.hookBaseURL); err != nil {
+		return fmt.Errorf("--hook-base-url: %w", err)
+	}
+	return nil
 }
 
 // checkCallbackListen validates the callback listener, which always runs. On a network address the callback

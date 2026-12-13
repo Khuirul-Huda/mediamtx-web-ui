@@ -5,6 +5,7 @@ package httpapi
 import (
 	"context"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
@@ -19,6 +20,13 @@ type Server struct {
 	static    *staticAssets
 	handler   http.Handler
 	callbacks http.Handler
+	// activity fans monitoring events out to the Activity streams; its zero value is ready.
+	activity activityHub
+	// probes lets an enable request wait for the probe hook of its path.
+	probes probeBoard
+	// keyMu serialises the creation of the hook key; monitorMu serialises monitoring changes with reapply.
+	keyMu     sync.Mutex
+	monitorMu sync.Mutex
 }
 
 type realClock struct{}
@@ -78,7 +86,7 @@ func (s *Server) routes(callbacks *http.ServeMux) http.Handler {
 	limited("POST /api/v1/auth/enroll/start", s.handleEnrollStart)
 	limited("POST /api/v1/auth/enroll/finish", s.handleRegistrationFinish)
 	mtxCallback("POST /api/v1/mtx/auth", s.handleMediaMTXAuth)
-	// A monitoring hook is added here as one more mtxCallback line, under the same prefix.
+	mtxCallback("POST /api/v1/mtx/hook/{event}", s.handleMonitorHook)
 
 	viewer, operator, admin := store.RoleViewer, store.RoleOperator, store.RoleAdmin
 	need(viewer, "GET /api/v1/me", s.handleMe)
@@ -102,6 +110,9 @@ func (s *Server) routes(callbacks *http.ServeMux) http.Handler {
 	need(operator, "GET /api/v1/clients", s.handleClients)
 	need(operator, "POST /api/v1/clients/{kind}/{id}/kick", s.handleKick)
 	need(operator, "DELETE /api/v1/segments/{name...}", s.handleSegmentDelete)
+	need(operator, "PUT /api/v1/channels/{id}/monitoring", s.handleChannelMonitoring)
+	need(operator, "GET /api/v1/activity", s.handleActivity)
+	need(operator, "GET /api/v1/activity/stream", s.handleActivityStream)
 
 	need(admin, "GET /api/v1/users", s.handleUsers)
 	need(admin, "POST /api/v1/users", s.handleUserCreate)
@@ -118,6 +129,8 @@ func (s *Server) routes(callbacks *http.ServeMux) http.Handler {
 	need(admin, "DELETE /api/v1/server/config/global/{key}", s.handleGlobalConfigRestore)
 	need(admin, "DELETE /api/v1/server/config/path-defaults/{key}", s.handlePathDefaultsRestore)
 	need(admin, "GET /api/v1/server/config/overlay", s.handleOverlay)
+	need(admin, "GET /api/v1/server/monitoring", s.handleServerMonitoring)
+	need(admin, "PUT /api/v1/server/monitoring", s.handleServerMonitoringPut)
 
 	mux.Handle("/api/", s.api(s.handleNotFound))
 	mux.Handle("/", s.static)

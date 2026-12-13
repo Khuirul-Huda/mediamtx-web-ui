@@ -15,6 +15,7 @@ type ReapplyReport struct {
 	PathDefaultKeys int
 	PathsAdded      int
 	PathsPatched    int
+	MonitorKeys     int
 }
 
 // Changed reports whether the run wrote anything.
@@ -34,6 +35,9 @@ func (s *Server) ReapplyConfig(ctx context.Context) (ReapplyReport, error) {
 		return report, err
 	}
 	if report.PathsAdded, report.PathsPatched, err = s.reapplyChannels(ctx); err != nil {
+		return report, err
+	}
+	if report.MonitorKeys, err = s.reapplyMonitoring(ctx); err != nil {
 		return report, err
 	}
 	return report, nil

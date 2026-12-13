@@ -86,6 +86,7 @@ func httpapiConfig(cfg settings, authSvc *auth.Service, st *store.Store) httpapi
 		ServiceCredentials: cfg.mtxCreds,
 		AuthCallbackFrom:   cfg.authCallbackFrom,
 		TrustedProxies:     cfg.trustedProxies,
+		HookBaseURL:        cfg.monitorHookBase(),
 	}
 }
 

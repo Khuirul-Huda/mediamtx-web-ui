@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/monitor"
 )
 
 // redactedPassword replaces every secret value that a config answer carries.
@@ -43,7 +45,7 @@ func maskSecrets(value any) any {
 		}
 		return typed
 	case string:
-		return maskURLPassword(typed)
+		return maskHookTokens(maskURLPassword(typed))
 	default:
 		return value
 	}
@@ -82,4 +84,22 @@ func maskURLPassword(value string) string {
 	rendered := u.String()
 	at := strings.Index(rendered, "@")
 	return rendered[:at] + ":" + redactedPassword + rendered[at:]
+}
+
+// hookTokenMarker is the text before a monitoring hook's token in a runOn command.
+const hookTokenMarker = monitor.HeaderName + ":"
+
+// maskHookTokens replaces every monitoring hook token in value with the mask, so a config view never shows it.
+func maskHookTokens(value string) string {
+	from := 0
+	for {
+		at := strings.Index(value[from:], hookTokenMarker)
+		if at < 0 {
+			return value
+		}
+		start := from + at + len(hookTokenMarker)
+		end := min(start+monitor.TokenLength, len(value))
+		value = value[:start] + redactedPassword + value[end:]
+		from = start + len(redactedPassword)
+	}
 }

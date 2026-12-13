@@ -85,6 +85,7 @@ export function createApi({ fetchImpl = fetch, base = DEFAULT_BASE, events = new
     get: (path) => send(client, { method: 'GET', path }),
     post: (path, body) => send(client, { method: 'POST', path, body }),
     patch: (path, body) => send(client, { method: 'PATCH', path, body }),
+    put: (path, body) => send(client, { method: 'PUT', path, body }),
     del: (path) => send(client, { method: 'DELETE', path }),
   };
 }

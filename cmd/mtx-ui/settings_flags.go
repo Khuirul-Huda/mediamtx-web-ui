@@ -33,6 +33,7 @@ const (
 const (
 	envListen           = "MTXUI_LISTEN"
 	envCallbackListen   = "MTXUI_CALLBACK_LISTEN"
+	envHookBaseURL      = "MTXUI_HOOK_BASE_URL"
 	envDataDir          = "MTXUI_DATA"
 	envMTXAPI           = "MTXUI_MTX_API"
 	envMTXPlayback      = "MTXUI_MTX_PLAYBACK"
@@ -52,6 +53,7 @@ const (
 type rawSettings struct {
 	listen            string
 	callbackListen    string
+	hookBaseURL       string
 	dataDir           string
 	mtxAPI            string
 	mtxPlayback       string
@@ -110,6 +112,8 @@ func bindFlags(fs *flag.FlagSet, env envLookup) (*rawSettings, error) {
 
 func bindListenFlags(fs *flag.FlagSet, env envLookup, raw *rawSettings) {
 	fs.StringVar(&raw.listen, "listen", envString(env, envListen, defaultListen), "address to listen on")
+	fs.StringVar(&raw.hookBaseURL, "hook-base-url", envString(env, envHookBaseURL, ""),
+		"base URL MediaMTX's monitoring hooks post to, for example http://mtx-ui.internal:9180 (default http:// plus --callback-listen)")
 	fs.StringVar(&raw.callbackListen, "callback-listen", envString(env, envCallbackListen, defaultCallbackListen),
 		"host:port of the plain HTTP listener that serves only the MediaMTX callbacks")
 	fs.StringVar(&raw.dataDir, "data", envString(env, envDataDir, defaultDataDir), "data directory")
@@ -165,6 +169,7 @@ func (r *rawSettings) settings() (settings, error) {
 	return settings{
 		listen:            r.listen,
 		callbackListen:    r.callbackListen,
+		hookBaseURL:       r.hookBaseURL,
 		dataDir:           r.dataDir,
 		mtxAPI:            r.mtxAPI,
 		mtxPlayback:       r.mtxPlayback,

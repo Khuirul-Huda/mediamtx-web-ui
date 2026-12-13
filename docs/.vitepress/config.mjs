@@ -27,6 +27,7 @@ export default defineConfig({
           { text: 'Codecs that work', link: '/guide/codecs' },
           { text: 'MediaMTX versions', link: '/guide/compatibility' },
           { text: 'Users and streaming passwords', link: '/guide/users' },
+          { text: 'Monitoring and the Activity page', link: '/guide/monitoring' },
           { text: 'HTTPS', link: '/guide/https' },
           { text: 'Encrypted secrets', link: '/guide/encryption' },
           { text: 'All options', link: '/guide/options' },

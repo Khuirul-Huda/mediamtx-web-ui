@@ -46,7 +46,19 @@ export function adminSeed() {
   return {
     users: seedUsers(), nextUserId: 5, audit: seedAudit(),
     serverConfig: { ...SERVER_CONFIG, logLevel: 'warn' }, overlay: SEEDED_OVERLAY.map((item) => ({ ...item })),
+    connections: false, connectionsBlocked: true,
   };
+}
+
+// The connections switch. Its seeded state refuses, as a runOnConnect that another tool owns would.
+const CONNECTIONS_CONFLICT_MESSAGE = 'runOnConnect already runs another command; mtx-ui will not replace it';
+
+function setConnections(state, body) {
+  if (body.connections === true && state.connectionsBlocked) {
+    return reply(409, { error: CONNECTIONS_CONFLICT_MESSAGE });
+  }
+  state.connections = body.connections === true;
+  return reply(200, { connections: state.connections, mode: 'extended' });
 }
 
 function createUser(state, body) {
@@ -137,4 +149,6 @@ export const ADMIN_ROUTES = [
   ['DELETE', /^\/server\/config\/global\/([^/]+)$/, 'admin', (s, req) => restoreGlobal(s, decodeURIComponent(req.match[1]))],
   ['GET', /^\/server\/config\/overlay$/, 'admin', (s) => reply(200, { items: s.overlay })],
   ['GET', /^\/server\/config\/path-defaults$/, 'admin', () => reply(200, PATH_DEFAULTS)],
+  ['GET', /^\/server\/monitoring$/, 'admin', (s) => reply(200, { connections: s.connections, mode: 'extended' })],
+  ['PUT', /^\/server\/monitoring$/, 'admin', (s, req) => setConnections(s, req.body)],
 ];

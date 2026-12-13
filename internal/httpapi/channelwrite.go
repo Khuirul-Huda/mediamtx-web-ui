@@ -81,6 +81,10 @@ func (s *Server) applyChannelUpdate(w http.ResponseWriter, r *http.Request, u ch
 	}
 	u.stored = stored
 	u.nextExtra = s.nextExtras(u, stored)
+	if err := checkMonitoredExtras(u.next, u.nextExtra); err != nil {
+		writeMonitorError(w, err)
+		return
+	}
 	u.defaults, err = s.checkWrite(r, extraCheck{channel: u.next, stored: stored, next: u.nextExtra})
 	if err != nil {
 		writeExtraError(w, err)
@@ -99,6 +103,9 @@ func (s *Server) applyChannelUpdate(w http.ResponseWriter, r *http.Request, u ch
 	if err := s.syncChannelConfig(ctx, change); err != nil {
 		writeChannelError(w, err)
 		return
+	}
+	if !u.updated.Managed {
+		u.updated.Monitored = false
 	}
 	s.finishChannelUpdate(w, r, u)
 }
