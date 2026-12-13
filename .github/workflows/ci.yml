@@ -8,8 +8,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  legacy-ui:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -35,3 +39,86 @@ jobs:
           name: playwright-report
           path: playwright-report/
           if-no-files-found: ignore
+
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - run: sh scripts/build-wasm.sh
+
+      - name: Check formatting
+        run: test -z "$(gofmt -l $(git ls-files '*.go'))"
+
+      - name: Vet
+        run: go vet $(go list ./... | grep -v /cmd/opaque-wasm)
+
+      - name: Vet WebAssembly module
+        run: GOOS=js GOARCH=wasm go vet ./cmd/opaque-wasm
+
+      - name: Test
+        run: go test -race -count=1 ./...
+
+      # GOTOOLCHAIN=local builds govulncheck with the Go from go.mod; an older
+      # toolchain cannot load these packages.
+      - name: Vulnerability check
+        env:
+          GOTOOLCHAIN: local
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+      - name: Build binary
+        run: go build -o "$RUNNER_TEMP/mtx-ui" ./cmd/mtx-ui
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      # pipefail makes a failed download fail this step instead of leaving BIN empty,
+      # which would silently skip the MediaMTX tests.
+      - name: Run tests against real MediaMTX
+        run: |
+          set -o pipefail
+          BIN=$(sh scripts/fetch-mediamtx.sh | tail -n1)
+          test -x "$BIN"
+          sh scripts/build-wasm.sh
+          MTXUI_MEDIAMTX_BIN=$BIN go test -count=1 -run 'TestReal' -v ./...
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - run: npm ci
+
+      - run: npm run build:wasm
+
+      - run: npm run test:wasm
+
+      - run: npm run test:web:unit
+
+      - run: npx playwright install --with-deps chromium
+
+      - run: npm run test:web:e2e
