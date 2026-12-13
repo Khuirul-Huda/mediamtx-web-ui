@@ -1,13 +1,16 @@
 // The day timeline: spans drawn as bars on a zoomed window, hour ticks and a playhead.
 // Positions are set through element.style (allowed by the CSP), never through style attributes.
 import { h, clear } from '../../lib/dom.js';
-import { layoutSpans, tickMarks } from '../../lib/timeline.js';
+import { layoutSpans, seekTimeInSpan, tickMarks } from '../../lib/timeline.js';
 import { formatShortClock } from '../../lib/clock.js';
 
 const PERCENT_SUFFIX = '%';
 const SEEK_HINT = 'Click a bar to play from that moment';
 const LEGEND = Object.freeze([['Recorded', 'tl-swatch-recorded']]);
 const MS_PER_SECOND = 1000;
+const BAR_SELECTOR = '.tl-bar';
+// The span each drawn bar shows, so a click on a bar can stay inside that span.
+const spanOfBar = new WeakMap();
 
 function place(element, { left, width }) {
   element.style.left = `${left}${PERCENT_SUFFIX}`;
@@ -20,6 +23,7 @@ function barNode(bar) {
   const title = `${formatShortClock(Date.parse(bar.span.start))} to ${formatShortClock(Date.parse(bar.span.end))}`;
   const node = h('span', { class: 'tl-bar', title });
   place(node, bar);
+  spanOfBar.set(node, bar.span);
   return node;
 }
 
@@ -60,7 +64,9 @@ export function createTimeline({ onSeek }) {
   track.append(playhead);
   track.addEventListener('click', (event) => {
     const { windowStart, windowEnd } = state.window;
-    onSeek(timeAtPointer({ clientX: event.clientX, rect: track.getBoundingClientRect(), windowStart, windowEnd }));
+    const ms = timeAtPointer({ clientX: event.clientX, rect: track.getBoundingClientRect(), windowStart, windowEnd });
+    const span = spanOfBar.get(event.target.closest?.(BAR_SELECTOR));
+    onSeek(span ? seekTimeInSpan(ms, span) : ms);
   });
   const legend = h('div', { class: 'tl-legend' }, ...LEGEND.map(legendItem), h('span', { class: 'tl-hint' }, SEEK_HINT));
   const element = h('div', { class: 'timeline' }, track, ticks, legend);

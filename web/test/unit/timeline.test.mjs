@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { layoutSpans, zoomWindow, tickMarks, MIN_VISIBLE_PERCENT } from '../../js/lib/timeline.js';
+import { layoutSpans, zoomWindow, tickMarks, seekTimeInSpan, MIN_VISIBLE_PERCENT } from '../../js/lib/timeline.js';
 
 const HOUR_MS = 3600_000;
 const DAY_START = Date.UTC(2026, 5, 15, 0, 0, 0);
@@ -97,4 +97,30 @@ test('tickMarks put a tick at each step inside the window', () => {
 
 test('tickMarks give no ticks for an empty window', () => {
   assert.deepEqual(tickMarks({ windowStart: DAY_START, windowEnd: DAY_START, stepMs: HOUR_MS }), []);
+});
+
+const SHORT_SPAN = Object.freeze({ start: '2026-05-01T05:44:00.000Z', end: '2026-05-01T05:44:22.000Z' });
+
+test('seekTimeInSpan keeps a time that is inside the span', () => {
+  const inside = Date.parse('2026-05-01T05:44:10.000Z');
+
+  assert.equal(seekTimeInSpan(inside, SHORT_SPAN), inside);
+});
+
+test('seekTimeInSpan moves a click left of a short span to its start', () => {
+  const before = Date.parse('2026-05-01T05:42:51.000Z');
+
+  assert.equal(seekTimeInSpan(before, SHORT_SPAN), Date.parse(SHORT_SPAN.start));
+});
+
+test('seekTimeInSpan moves a click right of a short span to one second before its end', () => {
+  const after = Date.parse('2026-05-01T05:45:47.000Z');
+
+  assert.equal(seekTimeInSpan(after, SHORT_SPAN), Date.parse(SHORT_SPAN.end) - 1000);
+});
+
+test('seekTimeInSpan uses the start of a span shorter than one second', () => {
+  const tiny = { start: '2026-05-01T05:44:00.000Z', end: '2026-05-01T05:44:00.400Z' };
+
+  assert.equal(seekTimeInSpan(Date.parse('2026-05-01T06:00:00.000Z'), tiny), Date.parse(tiny.start));
 });

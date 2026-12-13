@@ -4,6 +4,7 @@
 export const MIN_VISIBLE_PERCENT = 0.5;
 export const ZOOM_HOURS = Object.freeze([24, 6, 1]);
 const HOUR_MS = 3600_000;
+const SECOND_MS = 1000;
 const PERCENT = 100;
 
 const TICK_STEP_MS = Object.freeze({ 24: 3 * HOUR_MS, 6: HOUR_MS, 1: 10 * 60_000 });
@@ -49,6 +50,16 @@ export function layoutSpans({ spans, windowStart, windowEnd }) {
   return spans
     .filter((span) => overlapsWindow(span, windowStart, windowEnd))
     .map((span) => barFor({ span, windowStart, windowEnd }));
+}
+
+/**
+ * The time to play when a click lands on a span's bar. Bars have a minimum width, so a click can
+ * fall outside the span it shows; such a time moves to the span's start, or one second before its end.
+ */
+export function seekTimeInSpan(ms, span) {
+  const start = Date.parse(span.start);
+  const lastSecond = Math.max(start, Date.parse(span.end) - SECOND_MS);
+  return Math.min(Math.max(ms, start), lastSecond);
 }
 
 /** Ticks every stepMs inside the window: {left (percent), at (epoch ms)}. */

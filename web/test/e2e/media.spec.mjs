@@ -55,6 +55,28 @@ test('a moment with no recording says so instead of playing', async ({ page }) =
   await expect(page.getByRole('status').filter({ hasText: /^No recording at \d{2}:\d{2}:\d{2}$/ })).toBeVisible();
 });
 
+test('a click on the widened bar of a short recording plays inside that recording', async ({ page }) => {
+  const shortSeconds = 22;
+  let span = null;
+  await page.route('**/api/v1/spans/**', (route) => {
+    const start = new Date(Date.parse(new URL(route.request().url()).searchParams.get('start')) + 12 * 3600_000);
+    span = { start: start.toISOString(), end: new Date(start.getTime() + shortSeconds * 1000).toISOString(), duration: shortSeconds, segments: 1 };
+    return route.fulfill({ json: { tolerance: 1, spans: [span] } });
+  });
+  await page.route('**/api/v1/playback**', (route) => route.fulfill({ status: 204 }));
+  await page.goto(RECORDINGS_HASH);
+  const bar = page.locator('.tl-bar');
+  await expect(bar).toHaveCount(1);
+  const box = await bar.boundingBox();
+  const playback = page.waitForRequest((req) => req.url().includes('/api/v1/playback'));
+
+  await bar.click({ position: { x: box.width - 1, y: box.height / 2 } });
+
+  const clicked = Date.parse(new URL((await playback).url()).searchParams.get('start'));
+  expect(clicked).toBeGreaterThanOrEqual(Date.parse(span.start));
+  expect(clicked).toBeLessThan(Date.parse(span.end));
+});
+
 test('the download link asks the server for mp4 as a download', async ({ page }) => {
   await page.goto(RECORDINGS_HASH);
 
