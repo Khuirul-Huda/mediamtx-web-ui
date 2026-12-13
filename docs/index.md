@@ -11,7 +11,7 @@ hero:
       link: /guide/getting-started
     - theme: alt
       text: Download
-      link: https://github.com/Khuirul-Huda/mediamtx-web-playlist/releases
+      link: https://github.com/Khuirul-Huda/mediamtx-web-ui/releases
 
 features:
   - title: Live and recorded video

@@ -1,13 +1,13 @@
 // VitePress site for mtx-ui. Build: npm run docs:build (output in docs/.vitepress/dist).
 import { defineConfig } from 'vitepress';
 
-const REPO = 'https://github.com/Khuirul-Huda/mediamtx-web-playlist';
+const REPO = 'https://github.com/Khuirul-Huda/mediamtx-web-ui';
 
 export default defineConfig({
   title: 'mtx-ui',
   description: 'A secure web UI for MediaMTX, in one binary.',
   // Served from GitHub Pages under the repository name.
-  base: '/mediamtx-web-playlist/',
+  base: '/mediamtx-web-ui/',
   cleanUrls: true,
   lastUpdated: true,
   themeConfig: {
@@ -36,6 +36,7 @@ export default defineConfig({
         text: 'Contributing',
         items: [
           { text: 'Build and test', link: '/contributing/development' },
+          { text: 'Classic playlist', link: '/classic' },
           { text: 'Classic playlist architecture', link: '/ARCHITECTURE' },
         ],
       },

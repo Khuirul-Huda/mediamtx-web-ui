@@ -6,7 +6,7 @@ with MediaMTX v1.22.1.
 ## 1. Download
 
 Get the archive for your computer from the
-[releases page](https://github.com/Khuirul-Huda/mediamtx-web-playlist/releases) and unpack it. Inside is a
+[releases page](https://github.com/Khuirul-Huda/mediamtx-web-ui/releases) and unpack it. Inside is a
 single program, `mtx-ui` (`mtx-ui.exe` on Windows).
 
 ::: details Check the download (optional)
@@ -19,7 +19,7 @@ sha256sum -c checksums.sha256 --ignore-missing
 With the GitHub CLI you can also check that the file was built by this repository's release workflow:
 
 ```sh
-gh attestation verify mtx-ui_v1.1.0_linux_amd64.tar.gz --repo Khuirul-Huda/mediamtx-web-playlist
+gh attestation verify mtx-ui_v1.1.0_linux_amd64.tar.gz --repo Khuirul-Huda/mediamtx-web-ui
 ```
 :::
 
