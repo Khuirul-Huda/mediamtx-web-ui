@@ -111,6 +111,9 @@ jobs:
 
       - run: npm ci
 
+      - name: Build the docs site
+        run: npm run docs:build
+
       - run: npm run build:wasm
 
       - run: npm run test:wasm

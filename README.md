@@ -17,8 +17,8 @@ in to:
   TLS 1.3 with the hybrid post-quantum key exchange X25519MLKEM768.
 - **MediaMTX logins through mtx-ui accounts**: cameras and players use a per-user streaming password.
 
-Download it from the releases page. To set it up, see [docs/MTX-UI.md](docs/MTX-UI.md), which covers the
-MediaMTX config, options, the security model and its limits. The API is described in [docs/API.md](docs/API.md).
+Download it from the releases page and follow [Getting started](docs/guide/getting-started.md). The guide is also
+published as a website, built from [docs/](docs/) with VitePress (`npm run docs:dev` to preview it locally).
 
 The rest of this README describes the original single-page playlist, which is still in this repository and
 still works on its own.

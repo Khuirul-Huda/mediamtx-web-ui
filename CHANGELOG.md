@@ -7,8 +7,8 @@ touches, and splits the code into layers (see [docs/ARCHITECTURE.md](docs/ARCHIT
 
 ### Added: mtx-ui
 
-A single Go binary that serves a full web UI for MediaMTX and the JSON API behind it. Setup, options and the
-security model are in [docs/MTX-UI.md](docs/MTX-UI.md), and the API is in [docs/API.md](docs/API.md).
+A single Go binary that serves a full web UI for MediaMTX and the JSON API behind it. The guide (setup, options,
+security) is a VitePress site in [docs/](docs/guide/getting-started.md); the API is in [docs/API.md](docs/API.md).
 
 - **Pages:** Watch (live over WHEP and recordings on a day timeline), Paths with managed channels, Clients,
   Storage, Users, Audit log, Server settings and Account. They work on phones and desktops.

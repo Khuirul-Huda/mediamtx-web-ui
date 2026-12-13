@@ -1,5 +1,19 @@
 # mtx-ui HTTP API (v1)
 
+You do not need this page to use mtx-ui. It is for people who write scripts or other tools that talk to mtx-ui,
+and for contributors. The web UI uses exactly this API.
+
+```sh
+curl http://127.0.0.1:8080/api/v1/health
+# {"status":"ok","version":"1.1.0"}
+```
+
+::: info Signing in from a script
+Signing in uses OPAQUE, so a script cannot simply send a user name and password. There are no API keys yet.
+A script can run next to mtx-ui on the same machine with `--auth=off` on a loopback address. Or it can be a small
+Go program inside this repository that signs in with `internal/opaqueclient`, as the tests in `cmd/mtx-ui` do.
+:::
+
 All endpoints live under `/api/v1`. Bodies are JSON (`Content-Type:
 application/json`) unless noted. Binary values (OPAQUE messages) are base64url
 without padding. Times are RFC 3339 strings in UTC.

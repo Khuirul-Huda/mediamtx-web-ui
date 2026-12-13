@@ -61,7 +61,7 @@ main() {
     mkdir -p "$stage_dir/docs"
     cp "$outdir/$PRODUCT_NAME$ext" "$stage_dir/"
     cp LICENSE README.md "$stage_dir/"
-    cp docs/API.md docs/MTX-UI.md "$stage_dir/docs/"
+    cp docs/API.md "$stage_dir/docs/"
     pack "$stage_name" "$stage_dir"
 }
 

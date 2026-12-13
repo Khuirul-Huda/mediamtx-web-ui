@@ -7,3 +7,7 @@ coverage/
 web/wasm/*
 !web/wasm/README.md
 .cache/
+
+# VitePress output and cache
+docs/.vitepress/dist/
+docs/.vitepress/cache/
