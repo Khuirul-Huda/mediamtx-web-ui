@@ -74,7 +74,7 @@ jobs:
 
   integration:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -82,17 +82,39 @@ jobs:
         with:
           go-version-file: go.mod
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
-      # pipefail makes a failed download fail this step instead of leaving BIN empty,
+      # pipefail makes a failed download fail this step instead of leaving the path empty,
       # which would silently skip the MediaMTX tests.
-      - name: Run tests against real MediaMTX
+      - name: Fetch MediaMTX
         run: |
           set -o pipefail
           BIN=$(sh scripts/fetch-mediamtx.sh | tail -n1)
           test -x "$BIN"
-          sh scripts/build-wasm.sh
-          MTXUI_MEDIAMTX_BIN=$BIN go test -count=1 -run 'TestReal' -v ./...
+          echo "MTXUI_MEDIAMTX_BIN=$BIN" >> "$GITHUB_ENV"
+
+      - run: sh scripts/build-wasm.sh
+
+      - name: Run tests against real MediaMTX
+        run: go test -count=1 -run 'TestReal' -v ./...
+
+      - name: MediaMTX hooks, API and existing-config facts
+        run: go test -count=1 ./internal/compat/mtxexec/ ./internal/compat/mtxapi/
+
+      - name: Codec matrix
+        run: go test -tags codecmatrix -count=1 -timeout 20m ./internal/compat/codecs/
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps chromium
+
+      - name: Browser tests against the real stack
+        run: npm run test:real:e2e
 
   web:
     runs-on: ubuntu-latest
