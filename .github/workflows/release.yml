@@ -20,11 +20,11 @@ jobs:
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.release.tag_name || inputs.tag }}
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
@@ -71,11 +71,11 @@ jobs:
       TARGET_OS: ${{ matrix.goos }}
       TARGET_ARCH: ${{ matrix.goarch }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.release.tag_name || inputs.tag }}
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
@@ -84,7 +84,7 @@ jobs:
       - name: Build archive
         run: sh scripts/build-release.sh "$TAG" "$TARGET_OS" "$TARGET_ARCH" out
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mtx-ui-${{ matrix.goos }}-${{ matrix.goarch }}
           path: out/mtx-ui_*
@@ -103,7 +103,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: mtx-ui-*
           path: dist
@@ -113,7 +113,7 @@ jobs:
         run: cd dist && sha256sum * > checksums.sha256
 
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: dist/*
 

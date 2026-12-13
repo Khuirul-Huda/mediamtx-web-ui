@@ -27,6 +27,9 @@ npm run test:web:unit               # web UI logic
 npm run test:web:e2e                # web UI in Chromium, against a fake API
 ```
 
+To use a Chromium you already have instead of the one Playwright downloads, set `PW_CHROMIUM_PATH` to its
+path; CI does not set it.
+
 ### Against a real MediaMTX
 
 These tests start a real MediaMTX and publish a test stream with ffmpeg. They are skipped unless

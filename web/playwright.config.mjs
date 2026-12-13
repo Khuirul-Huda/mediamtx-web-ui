@@ -3,6 +3,13 @@
 // its state in memory, and each test resets it.
 import { defineConfig, devices } from '@playwright/test';
 
+// PW_CHROMIUM_PATH lets a local run use a Chromium the Playwright download does not provide.
+// CI does not set it and uses the browser it installs.
+function chromiumLaunchOptions() {
+  const executablePath = process.env.PW_CHROMIUM_PATH;
+  return executablePath ? { executablePath } : {};
+}
+
 const FAKE_PORT = 4173;
 const BASE_URL = `http://127.0.0.1:${FAKE_PORT}`;
 
@@ -19,6 +26,7 @@ export default defineConfig({
     trace: 'off',
     actionTimeout: 5_000,
     navigationTimeout: 10_000,
+    launchOptions: chromiumLaunchOptions(),
   },
   webServer: {
     command: 'node test/fakeApi.mjs',
