@@ -22,3 +22,6 @@ var ErrSessionInvalid = errors.New("auth: session invalid")
 
 // ErrLastAdmin means the change would leave no active administrator.
 var ErrLastAdmin = errors.New("auth: last active admin")
+
+// ErrBadRecord means the client's registration record does not decode, so the password cannot be stored.
+var ErrBadRecord = errors.New("auth: bad registration record")

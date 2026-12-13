@@ -175,7 +175,7 @@ func (s *Service) FinishRegistration(ctx context.Context, flowID string, record 
 		return Principal{}, err
 	}
 	if _, err := s.server.Deserialize.RegistrationRecord(record); err != nil {
-		return Principal{}, fmt.Errorf("decoding registration record: %w", err)
+		return Principal{}, fmt.Errorf("%w: decoding registration record: %v", ErrBadRecord, err)
 	}
 	switch flow.kind {
 	case flowSetup:
