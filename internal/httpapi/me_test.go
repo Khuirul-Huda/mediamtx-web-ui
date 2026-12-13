@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/auth"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/auth"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 // signedInAs makes the fake auth service accept the test cookie as a session of p.

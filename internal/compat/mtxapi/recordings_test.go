@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
 )
 
 // recordingYAML turns on recording for every path in 2 s segments, into dir.

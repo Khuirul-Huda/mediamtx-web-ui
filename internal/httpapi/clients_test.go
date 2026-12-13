@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
 )
 
 func TestClientsListReturnsEmptyArrayWhenNoConnections(t *testing.T) {

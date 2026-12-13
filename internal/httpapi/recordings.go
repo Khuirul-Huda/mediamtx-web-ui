@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/spans"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/spans"
 )
 
 // maxSpanWindow is the longest range one spans request may cover.

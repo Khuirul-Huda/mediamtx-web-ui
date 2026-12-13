@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 // RegistrationStart is the server's first reply to a registration: the flow id and the response.

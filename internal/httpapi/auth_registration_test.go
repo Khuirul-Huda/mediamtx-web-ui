@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/auth"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/auth"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 func TestSetupStartRejectsBadTokenWith401(t *testing.T) {

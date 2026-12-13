@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/secretbox"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/secretbox"
 )
 
 const (

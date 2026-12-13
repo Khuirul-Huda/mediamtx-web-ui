@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/auth"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/auth"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 // Stream tokens that the scripted auth service knows, with their owners.

@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
 )
 
 // fakeMTX implements MediaMTX with zero answers. The auth and admin-account

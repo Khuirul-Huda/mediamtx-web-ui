@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
 )
 
 // allKinds lists every connection kind that the client knows how to list and kick.

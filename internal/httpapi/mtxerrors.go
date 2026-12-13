@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
 )
 
 // mtxUnreachableMessage is what clients see when MediaMTX cannot be reached or answers badly.

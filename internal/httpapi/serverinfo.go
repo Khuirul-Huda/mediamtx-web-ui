@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/promtext"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/promtext"
 )
 
 const (

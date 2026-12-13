@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 // auditPage is the decoded answer of GET /api/v1/audit.

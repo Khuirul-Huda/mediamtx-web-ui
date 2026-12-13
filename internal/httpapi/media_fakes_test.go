@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
 )
 
 // mediaFakeMTX is a hand-written MediaMTX. Methods a test does not set up

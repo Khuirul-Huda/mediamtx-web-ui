@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/auth"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/auth"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 // okHandler answers 200 with no body; it proves a request got past the middleware.

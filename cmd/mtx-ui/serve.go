@@ -11,8 +11,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/httpapi"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/secretbox"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/httpapi"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/secretbox"
 )
 
 // HTTP server limits. There is no WriteTimeout because playback and the event stream are long-lived.

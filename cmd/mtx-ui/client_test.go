@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/opaqueclient"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/opaqueclient"
 )
 
 // sessionCookieName is the browser session cookie that mtx-ui sets.

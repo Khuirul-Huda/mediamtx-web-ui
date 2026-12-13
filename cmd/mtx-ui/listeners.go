@@ -6,7 +6,7 @@ import (
 	"net"
 	"net/http"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/httpapi"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/httpapi"
 )
 
 // bindListeners opens the main listener and the callback listener. The callback listener is always

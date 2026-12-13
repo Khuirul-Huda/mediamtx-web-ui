@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 // RotateStreamToken gives the user a new MediaMTX stream token and returns it once; the old one stops working.

@@ -13,8 +13,8 @@ import (
 
 	"github.com/bytemare/opaque"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/opaqueconf"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/opaqueconf"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 // Clock supplies the current time. Tests inject a fake clock.

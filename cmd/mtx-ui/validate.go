@@ -7,7 +7,7 @@ import (
 	"net/netip"
 	"net/url"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/httpapi"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/httpapi"
 )
 
 // validate reports the first configuration that would expose mtx-ui unsafely or cannot work.

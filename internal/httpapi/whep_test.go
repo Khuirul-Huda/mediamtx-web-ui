@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
 )
 
 // whepAnswer builds a MediaMTX answer with the headers WHEP relays.

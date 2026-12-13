@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
 )
 
 // binaryEnv names the environment variable that holds the MediaMTX binary path.

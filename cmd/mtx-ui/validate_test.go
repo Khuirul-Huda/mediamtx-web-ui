@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/httpapi"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/httpapi"
 )
 
 // configWith returns the default settings after applying change.

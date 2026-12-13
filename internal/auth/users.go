@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 // usernamePattern is the only accepted username form: lowercase, starts with a letter or digit.

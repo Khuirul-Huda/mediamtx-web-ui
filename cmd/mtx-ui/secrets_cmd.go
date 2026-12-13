@@ -8,8 +8,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/secretbox"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/secretbox"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 // secretsUsage is shown when the secrets subcommand is malformed.

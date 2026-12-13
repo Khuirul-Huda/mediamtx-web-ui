@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 // pathConfig is the MediaMTX path config that mtx-ui writes for a managed channel.

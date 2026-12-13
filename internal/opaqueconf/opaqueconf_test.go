@@ -6,7 +6,7 @@ import (
 
 	"github.com/bytemare/opaque"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/opaqueconf"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/opaqueconf"
 )
 
 type party struct {

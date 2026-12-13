@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
 )
 
 // clientList is the body of GET /clients.

@@ -1,4 +1,4 @@
-module github.com/Khuirul-Huda/mediamtx-web-playlist
+module github.com/Khuirul-Huda/mediamtx-web-ui
 
 go 1.27.0
 

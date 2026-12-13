@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtxtest"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/spans"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtxtest"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/spans"
 )
 
 const (

@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 // Server is the HTTP handler of mtx-ui plus its background event hub.

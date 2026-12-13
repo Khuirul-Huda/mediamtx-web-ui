@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 // recentSignInWindow is how long after signing in a password may be changed without signing in again.

@@ -8,7 +8,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 // usersUsage is shown when the users subcommand is malformed.

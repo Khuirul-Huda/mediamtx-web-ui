@@ -3,8 +3,8 @@ package main
 import (
 	"net/netip"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/httpapi"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/httpapi"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
 )
 
 // settings is the configuration of one mtx-ui process after flags and environment are merged.

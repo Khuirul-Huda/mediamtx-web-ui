@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/auth"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/httpapi"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/auth"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/httpapi"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 // Intervals of the background maintenance loops.

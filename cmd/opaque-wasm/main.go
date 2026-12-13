@@ -11,7 +11,7 @@ import (
 	"math"
 	"syscall/js"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/opaqueclient"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/opaqueclient"
 )
 
 const (

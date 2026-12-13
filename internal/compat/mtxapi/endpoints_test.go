@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
 )
 
 // TestInfoReportsTheReleaseUnderTest proves that the info endpoint answers with the pinned

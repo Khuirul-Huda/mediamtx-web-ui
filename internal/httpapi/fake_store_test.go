@@ -4,7 +4,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 // fakeStore implements Store in memory. Audit entries are recorded in order so

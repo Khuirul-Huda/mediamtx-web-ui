@@ -3,8 +3,8 @@ package httpapi
 import (
 	"context"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/auth"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/auth"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 // fakeAuth implements AuthService. Each field scripts one method; a nil field

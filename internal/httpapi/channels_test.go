@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 // channelRequest builds a request with a JSON body and the id path value.

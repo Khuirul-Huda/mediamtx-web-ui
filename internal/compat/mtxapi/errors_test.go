@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
 )
 
 // promptError bounds how quickly a call to a stopped or silent MediaMTX must fail.

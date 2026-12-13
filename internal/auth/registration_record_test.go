@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/auth"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/opaqueclient"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/auth"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/opaqueclient"
 )
 
 func TestFinishRegistrationWithUndecodableRecordReturnsErrBadRecord(t *testing.T) {

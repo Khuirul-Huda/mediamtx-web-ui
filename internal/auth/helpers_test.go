@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/auth"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/opaqueclient"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/secretbox"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/auth"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/opaqueclient"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/secretbox"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
 const (

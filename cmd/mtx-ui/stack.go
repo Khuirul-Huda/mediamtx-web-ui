@@ -8,12 +8,12 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/auth"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/httpapi"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/mtx"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/secretbox"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/internal/store"
-	"github.com/Khuirul-Huda/mediamtx-web-playlist/web"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/auth"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/httpapi"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/secretbox"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/web"
 )
 
 // dbFileName is the SQLite database inside the data directory.
