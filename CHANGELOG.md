@@ -11,7 +11,8 @@ A single Go binary that serves a full web UI for MediaMTX and the JSON API behin
 security) is a VitePress site in [docs/](docs/guide/getting-started.md); the API is in [docs/API.md](docs/API.md).
 
 - **Pages:** Watch (live over WHEP and recordings on a day timeline), Paths with managed channels, Clients,
-  Storage, Users, Audit log, Server settings and Account. They work on phones and desktops.
+  Storage, Users, Audit log, Activity, Notifications, Server settings and Account. They work on phones and
+  desktops.
 - **Sign-in with OPAQUE (RFC 9807):** the password never leaves the browser. Argon2id runs in a WebAssembly worker.
   Admins invite users with one-time links, and `mtx-ui users reset` recovers a lost admin.
 - **Transport:** TLS 1.3 only, with the hybrid post-quantum key exchange X25519MLKEM768 preferred. You can give
@@ -23,6 +24,18 @@ security) is a VitePress site in [docs/](docs/guide/getting-started.md); the API
   - Refuses to listen beyond loopback without sign-in or TLS unless told to.
 - **MediaMTX authentication through mtx-ui accounts** (`authMethod: http`). Each user can create a streaming
   password.
+- **Works next to your `mediamtx.yml`.** mtx-ui changes only the settings you change in it, never takes over a path
+  it did not create, and writes its changes back after MediaMTX restarts. Channels can carry extra MediaMTX path
+  settings; only an admin may set `runOn...` commands or `recordPath`.
+- **Secrets encrypted at rest** with AES-256-GCM, a key check at start, and `mtx-ui secrets rotate`.
+- **Monitoring and the Activity page.** Source, viewer and recording events arrive through `curl` hooks with a
+  per-path token on a loopback-only port. mtx-ui checks that MediaMTX can reach it before turning monitoring on,
+  and never overwrites a hook it did not write.
+- **Notifications** by email, Telegram and Discord, each with its own switch, with debounce and retries.
+- **Docker image** (distroless, non-root) for amd64 and arm64, with compose files for MediaMTX on the same machine
+  and for a bundle that runs MediaMTX too.
+- **MediaMTX versions:** v1.22 and v1.21 are supported, v1.20 partly; CI runs the real tests on each. A
+  [codec matrix](docs/guide/codecs.md) lists which encoders publish and play.
 - **Releases** for linux, darwin and windows on amd64 and arm64, with `checksums.sha256` and build-provenance
   attestations. They are built from a release or pre-release.
 - **Tests against a real MediaMTX** in CI and before every release: OPAQUE setup and sign-in, stream publish and
