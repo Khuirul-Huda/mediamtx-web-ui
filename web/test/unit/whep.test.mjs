@@ -94,3 +94,62 @@ test('start reports connecting before the answer arrives', async () => {
 
   assert.equal(states[0], 'connecting');
 });
+
+/** A fake peer still gathering ICE candidates; finishGathering() completes it. */
+function gatheringPeer(log) {
+  const listeners = new Map();
+  const peer = {
+    ...fakePeer(log),
+    iceGatheringState: 'gathering',
+    addEventListener(type, listener) { listeners.set(type, listener); },
+    removeEventListener(type) { listeners.delete(type); },
+    finishGathering() {
+      peer.iceGatheringState = 'complete';
+      listeners.get('icegatheringstatechange')?.();
+    },
+  };
+  return peer;
+}
+
+test('stop during ICE gathering sends no offer and never reports live', async () => {
+  const log = [];
+  const states = [];
+  const { calls, fetchImpl } = responding(201);
+  const peer = gatheringPeer(log);
+  const player = createWhepPlayer({ video: fakeVideo(), path: 'cam/front', fetchImpl, createPeer: () => peer, onState: (s) => states.push(s.status) });
+
+  const starting = player.start();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await player.stop();
+  peer.finishGathering();
+  await starting;
+
+  assert.equal(calls.filter((call) => call.init.method === 'POST').length, 0);
+  assert.deepEqual(states, ['connecting', 'stopped']);
+});
+
+test('stop while the offer is in flight deletes the session the server then creates', async () => {
+  const log = [];
+  const states = [];
+  const calls = [];
+  let answerPost = null;
+  const fetchImpl = (url, init) => {
+    calls.push({ url, init });
+    if (init.method === 'POST') {
+      return new Promise((resolve) => { answerPost = resolve; });
+    }
+    return Promise.resolve(new Response(null, { status: 200 }));
+  };
+  const player = createWhepPlayer({ video: fakeVideo(), path: 'cam/front', fetchImpl, createPeer: () => fakePeer(log), onState: (s) => states.push(s.status) });
+
+  const starting = player.start();
+  while (!answerPost) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  await player.stop();
+  answerPost(new Response('v=0 answer', { status: 201, headers: { Location: '/api/v1/live/cam/front/whep/late' } }));
+  await starting;
+
+  assert.deepEqual(calls.filter((call) => call.init.method === 'DELETE').map((call) => call.url), ['/api/v1/live/cam/front/whep/late']);
+  assert.deepEqual(states, ['connecting', 'stopped']);
+});

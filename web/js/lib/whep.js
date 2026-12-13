@@ -12,6 +12,9 @@ const NOOP = () => {};
 
 export const STATUS = Object.freeze({ CONNECTING: 'connecting', LIVE: 'live', FAILED: 'failed', STOPPED: 'stopped' });
 
+/** Thrown inside a start() that stop() or a newer start() has replaced; it is never reported. */
+class ReplacedError extends Error {}
+
 function waitForIceGathering(peer) {
   if (peer.iceGatheringState === 'complete') {
     return Promise.resolve();
@@ -65,6 +68,7 @@ export function createWhepPlayer({ video, path, fetchImpl = fetch, createPeer = 
   let peer = null;
   let location = null;
   let statsTimer = null;
+  let attempt = 0;
 
   const report = (status, extra = {}) => onState({ status, ...extra });
 
@@ -81,18 +85,38 @@ export function createWhepPlayer({ video, path, fetchImpl = fetch, createPeer = 
     }, STATS_INTERVAL_MS);
   }
 
-  async function negotiate(current) {
-    current.addTransceiver('video', { direction: 'recvonly' });
-    current.addTransceiver('audio', { direction: 'recvonly' });
-    const offer = await current.createOffer();
-    await current.setLocalDescription(offer);
-    await waitForIceGathering(current);
-    const response = await fetchImpl(endpoint, {
+  function postOffer(current) {
+    return fetchImpl(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': SDP_TYPE, [CSRF_HEADER]: CSRF_VALUE },
       body: current.localDescription.sdp,
       credentials: 'same-origin',
     });
+  }
+
+  async function discardLateSession(response) {
+    const late = response.ok ? sessionLocation(response) : null;
+    if (late) {
+      await sendDelete(fetchImpl, late);
+    }
+  }
+
+  // isCurrent() turns false once stop() or a newer start() replaces this attempt. A session the
+  // server created for a replaced attempt is deleted at once, so none is left behind.
+  async function negotiate(current, isCurrent) {
+    current.addTransceiver('video', { direction: 'recvonly' });
+    current.addTransceiver('audio', { direction: 'recvonly' });
+    const offer = await current.createOffer();
+    await current.setLocalDescription(offer);
+    await waitForIceGathering(current);
+    if (!isCurrent()) {
+      throw new ReplacedError();
+    }
+    const response = await postOffer(current);
+    if (!isCurrent()) {
+      await discardLateSession(response);
+      throw new ReplacedError();
+    }
     if (!response.ok) {
       throw new Error(`the server refused the connection (HTTP ${response.status})`);
     }
@@ -117,21 +141,30 @@ export function createWhepPlayer({ video, path, fetchImpl = fetch, createPeer = 
   }
 
   async function start() {
+    attempt += 1;
+    const mine = attempt;
+    const isCurrent = () => mine === attempt;
     report(STATUS.CONNECTING);
     closePeer();
     try {
       peer = createPeer({});
       attachStream(peer);
-      await negotiate(peer);
+      await negotiate(peer, isCurrent);
+      if (!isCurrent()) {
+        return;
+      }
       report(STATUS.LIVE, { rttMs: null });
       watchStats();
       await video.play?.().catch(NOOP);
     } catch (err) {
-      report(STATUS.FAILED, { message: err.message });
+      if (!(err instanceof ReplacedError)) {
+        report(STATUS.FAILED, { message: err.message });
+      }
     }
   }
 
   async function stop() {
+    attempt += 1;
     stopStats();
     if (location) {
       await sendDelete(fetchImpl, location);
