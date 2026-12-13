@@ -115,6 +115,9 @@ without padding. Times are RFC 3339 strings in UTC.
 | GET | `/server/config/paths` | | `{"items":[PathConf]}` |
 | GET | `/server/monitoring` | | `{"connections":true\|false,"mode":"extended\|basic"}` |
 | PUT | `/server/monitoring` | `{"connections":true\|false}` | the same body. Turning it on sets `runOnConnect` and `runOnDisconnect` globally and reloads MediaMTX; 409 when either key holds another command. |
+| GET | `/notifications` | | `{"dropped":N,"cards":{"email","telegram","discord"}}`; each card is `{"settings","lastError","lastSentAt"}`. Settings carry `enabled`, `events`, `paths`, and the card's fields. Secrets are `********` when set. See [Notifications](./guide/notifications). |
+| PUT | `/notifications/{card}` | the card's settings: `enabled`, `events`, `paths`, and the fields (email: `host`, `port`, `security` `starttls`/`tls`/`none`, `username`, `password`, `from`, `to`; telegram: `token`, `chatId`; discord: `webhookUrl`) | the card, as GET answers it. A secret sent as `********` keeps the stored one. 400 with the reason for invalid settings; 404 for an unknown card. Audited as `notify.update`. |
+| POST | `/notifications/{card}/test` | | 204 when the test message is sent; 502 with the provider's error (secrets removed); 400 for settings that are not complete; 429 within ten seconds of the last test of the card. |
 
 Every change (sign in/out, setup, enrollment, user and channel changes, kicks,
 segment deletes, config patches, stream token rotation, refused MediaMTX auth)

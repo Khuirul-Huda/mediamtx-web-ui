@@ -20,6 +20,7 @@ export const ROUTES = Object.freeze({
   storage: { label: 'Storage', icon: 'archivebox_fill', minRole: 'operator', styles: MEDIA_STYLESHEET, load: () => import('./pages/storage.js') },
   users: { label: 'Users', icon: 'person_crop_circle_fill', minRole: 'admin', load: () => import('./pages/users.js') },
   audit: { label: 'Audit log', icon: 'doc_text_search', minRole: 'admin', load: () => import('./pages/audit.js') },
+  notifications: { label: 'Notifications', icon: 'bell_fill', minRole: 'admin', load: () => import('./pages/notifications.js') },
   server: { label: 'Server', icon: 'gear_alt_fill', minRole: 'admin', load: () => import('./pages/server.js') },
   activity: { label: 'Activity', icon: 'list_bullet_rectangle', minRole: 'operator', load: () => import('./pages/activity.js') },
   account: { label: 'Account', icon: 'person_crop_circle', minRole: 'viewer', tab: true, load: () => import('./pages/account.js') },

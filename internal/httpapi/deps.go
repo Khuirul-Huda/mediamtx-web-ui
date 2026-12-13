@@ -11,6 +11,7 @@ import (
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/auth"
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/monitor"
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
+	alerts "github.com/Khuirul-Huda/mediamtx-web-ui/internal/notify"
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 )
 
@@ -121,4 +122,6 @@ type Config struct {
 	HookBaseURL string
 	// EventSinks receive every monitoring event after it is stored, in addition to the Activity page.
 	EventSinks []monitor.EventSink
+	// Notifier sends the notification cards and serves the Notifications page. Nil answers 503 on those routes.
+	Notifier *alerts.Notifier
 }

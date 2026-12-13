@@ -3,7 +3,7 @@ import { resetFake, watchForProblems } from './support.mjs';
 
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
-const ADMIN_ONLY = ['Users', 'Audit log', 'Server'];
+const ADMIN_ONLY = ['Users', 'Audit log', 'Notifications', 'Server'];
 
 test.beforeEach(async ({ request }) => {
   await resetFake(request, { auth: 'signed-in' });

@@ -9,6 +9,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADMIN_ROUTES, adminSeed, enrollInfo } from './fakeAdminRoutes.mjs';
+import { NOTIFY_ROUTES, notifySeed } from './fakeNotifyRoutes.mjs';
 import { MEDIA_ROUTES, mediaSeed, openEventStream, emitPaths, whepAnswer } from './fakeRoutes.mjs';
 
 const WEB_ROOT = resolve(fileURLToPath(new URL('../', import.meta.url)));
@@ -41,6 +42,7 @@ export function createState(auth) {
     name: 'admin',
     role: 'admin',
     ...adminSeed(),
+    ...notifySeed(),
     ...mediaSeed(),
   };
 }
@@ -80,7 +82,7 @@ const ROUTE_TABLE = [
   ['POST', /^\/me\/password\/(start|finish)$/, 'viewer', notImplemented],
 ];
 
-const ALL_ROUTES = [...ROUTE_TABLE, ...ADMIN_ROUTES, ...MEDIA_ROUTES];
+const ALL_ROUTES = [...ROUTE_TABLE, ...ADMIN_ROUTES, ...NOTIFY_ROUTES, ...MEDIA_ROUTES];
 
 function matchRoute(method, path) {
   for (const [verb, pattern, minRole, handler] of ALL_ROUTES) {

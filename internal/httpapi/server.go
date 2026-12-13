@@ -131,6 +131,9 @@ func (s *Server) routes(callbacks *http.ServeMux) http.Handler {
 	need(admin, "GET /api/v1/server/config/overlay", s.handleOverlay)
 	need(admin, "GET /api/v1/server/monitoring", s.handleServerMonitoring)
 	need(admin, "PUT /api/v1/server/monitoring", s.handleServerMonitoringPut)
+	need(admin, "GET /api/v1/notifications", s.handleNotifications)
+	need(admin, "PUT /api/v1/notifications/{card}", s.handleNotificationPut)
+	need(admin, "POST /api/v1/notifications/{card}/test", s.handleNotificationTest)
 
 	mux.Handle("/api/", s.api(s.handleNotFound))
 	mux.Handle("/", s.static)

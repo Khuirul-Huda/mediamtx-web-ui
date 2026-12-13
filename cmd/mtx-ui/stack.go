@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/auth"
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/httpapi"
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtx"
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/notify"
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/secretbox"
 	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/store"
 	"github.com/Khuirul-Huda/mediamtx-web-ui/web"
@@ -29,10 +31,17 @@ const (
 
 // stack is the set of long-lived components that one mtx-ui process runs.
 type stack struct {
-	store *store.Store
-	auth  *auth.Service
-	api   *httpapi.Server
+	store    *store.Store
+	auth     *auth.Service
+	api      *httpapi.Server
+	notifier *notify.Notifier
 }
+
+// wallClock reads the system clock for the notifier.
+type wallClock struct{}
+
+// Now returns the current time.
+func (wallClock) Now() time.Time { return time.Now() }
 
 // dataAccess names the data directory and the key that opens the database in it.
 type dataAccess struct {
@@ -46,12 +55,22 @@ func newStack(ctx context.Context, cfg settings, box *secretbox.Box) (*stack, er
 	if err != nil {
 		return nil, err
 	}
-	api, err := httpapi.New(httpapiConfig(cfg, authSvc, st))
+	notifier, err := notify.New(ctx, st, wallClock{}, slog.Default())
+	if err != nil {
+		_ = st.Close()
+		return nil, fmt.Errorf("loading notification settings: %w", err)
+	}
+	apiCfg := httpapiConfig(cfg, authSvc, st)
+	apiCfg.Notifier = notifier
+	apiCfg.EventSinks = append(apiCfg.EventSinks, notifier)
+	api, err := httpapi.New(apiCfg)
 	if err != nil {
 		_ = st.Close()
 		return nil, fmt.Errorf("building HTTP API: %w", err)
 	}
-	return &stack{store: st, auth: authSvc, api: api}, nil
+	// The worker sends queued notifications until the process context ends.
+	go notifier.Run(ctx)
+	return &stack{store: st, auth: authSvc, api: api, notifier: notifier}, nil
 }
 
 // close releases the database handle.
