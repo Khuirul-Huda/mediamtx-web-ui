@@ -48,7 +48,7 @@ h2 { font-size: 20px; font-weight: 700; }
 h3 { font-size: 16px; font-weight: 700; }
 a { color: var(--blue-shade); }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.sub, .hint { font-size: 14px; color: var(--muted); margin: 0; }
+.sub, .hint { font-size: 14px; color: var(--muted); margin: 0; letter-spacing: normal; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .f7-icons {
   font-family: 'Framework7 Icons';
@@ -135,7 +135,7 @@ a { color: var(--blue-shade); }
 .token { flex: 1; min-width: 200px; padding: 10px 12px; border-radius: 12px; background: var(--field); overflow-wrap: anywhere; }
 .toolbar-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding: 16px; background: var(--card); border-radius: var(--radius); }
 .toolbar-form h2 { width: 100%; }
-.card { background: var(--card); border-radius: var(--radius); padding: 16px; }
+.card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-left: 0; margin-right: 0; }
 .section { background: var(--card); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .link-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .link-list a { display: block; min-height: var(--touch); line-height: var(--touch); }

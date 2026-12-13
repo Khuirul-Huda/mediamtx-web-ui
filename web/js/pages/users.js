@@ -109,17 +109,28 @@ function roleSelect(view, user) {
   }, ...options);
 }
 
+/** Buttons for one row. Disable and Delete are left out on the signed-in admin's own row: the server refuses both. */
+function rowActions(view, user) {
+  const isSelf = user.name === view.context.user?.name;
+  const reset = actionButton('Reset password', () => resetInvite(view, user));
+  if (isSelf) {
+    return [roleSelect(view, user), reset];
+  }
+  return [
+    roleSelect(view, user),
+    actionButton(user.disabled ? 'Enable' : 'Disable', () => setDisabled(view, user, !user.disabled)),
+    reset,
+    actionButton('Delete', () => confirmDelete(view, user)),
+  ];
+}
+
 function userRow(user, view) {
   return h('li', { class: 'user-row' },
     h('div', { class: 'user-id' },
       h('strong', {}, user.name),
       h('span', { class: `pill pill-role-${user.role}` }, roleLabel(user.role)),
       h('span', { class: 'sub' }, userStatus(user))),
-    h('div', { class: 'user-actions' },
-      roleSelect(view, user),
-      actionButton(user.disabled ? 'Enable' : 'Disable', () => setDisabled(view, user, !user.disabled)),
-      actionButton('Reset password', () => resetInvite(view, user)),
-      actionButton('Delete', () => confirmDelete(view, user))));
+    h('div', { class: 'user-actions' }, rowActions(view, user)));
 }
 
 async function loadUsers(view) {

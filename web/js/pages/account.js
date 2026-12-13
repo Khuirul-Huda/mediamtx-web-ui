@@ -14,8 +14,7 @@ const SIGN_OUT_LABEL = 'Sign out';
 const SIGNING_OUT_TEXT = 'Signing out…';
 const TOKEN_HINT = 'Use it as the password for RTSP, WebRTC or HLS with your user name';
 const TOKEN_ONCE_TEXT = 'It is shown once. Copy it now.';
-const HAS_TOKEN_TEXT = 'A streaming password exists. Creating a new one replaces it.';
-const NO_TOKEN_TEXT = 'No streaming password yet.';
+const TOKEN_STATUS_TEXT = 'Creating a streaming password replaces any earlier one.';
 const CHANGED_TOAST = 'Password changed.';
 const NO_CLEANUP = () => {};
 
@@ -71,22 +70,12 @@ async function createToken({ context, button, slot, errorSlot }) {
   });
 }
 
-async function loadTokenStatus(context, status) {
-  try {
-    const me = await context.api.get('/me');
-    status.textContent = me.streamToken ? HAS_TOKEN_TEXT : NO_TOKEN_TEXT;
-  } catch (err) {
-    status.textContent = err.message;
-  }
-}
-
 function streamSection(context) {
-  const status = h('p', { class: 'sub' }, '…');
+  const status = h('p', { class: 'sub' }, TOKEN_STATUS_TEXT);
   const slot = h('div', {});
   const errorSlot = h('div', { class: 'error-slot' });
   const button = h('button', { type: 'button', class: 'btn btn-primary' }, CREATE_TOKEN_LABEL);
   button.addEventListener('click', () => createToken({ context, button, slot, errorSlot }));
-  loadTokenStatus(context, status);
   return section('Streaming password', status, button, errorSlot, slot);
 }
 

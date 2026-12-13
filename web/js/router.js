@@ -7,15 +7,14 @@ const SETUP_HASH = '#/setup';
 const LOGIN_HASH = '#/login';
 const HOME_HASH = '#/watch';
 const HASH_PREFIX = /^#?\/?/;
-const PLACEHOLDER = () => import('./pages/placeholder.js');
 
 // minRole: the lowest role that may open the page. tab: shown in the phone tab bar.
 // public: reachable while signed out. Routes without a label are not in the navigation.
 export const ROUTES = Object.freeze({
-  watch: { label: 'Watch', icon: 'play_rectangle_fill', minRole: 'viewer', tab: true, load: PLACEHOLDER },
-  paths: { label: 'Paths', icon: 'square_stack_3d_up_fill', minRole: 'viewer', tab: true, load: PLACEHOLDER },
-  clients: { label: 'Clients', icon: 'person_2_fill', minRole: 'operator', tab: true, load: PLACEHOLDER },
-  storage: { label: 'Storage', icon: 'archivebox_fill', minRole: 'viewer', load: PLACEHOLDER },
+  watch: { label: 'Watch', icon: 'play_rectangle_fill', minRole: 'viewer', tab: true, load: () => import('./pages/watch.js') },
+  paths: { label: 'Paths', icon: 'square_stack_3d_up_fill', minRole: 'viewer', tab: true, load: () => import('./pages/paths.js') },
+  clients: { label: 'Clients', icon: 'person_2_fill', minRole: 'operator', tab: true, load: () => import('./pages/clients.js') },
+  storage: { label: 'Storage', icon: 'archivebox_fill', minRole: 'operator', load: () => import('./pages/storage.js') },
   users: { label: 'Users', icon: 'person_crop_circle_fill', minRole: 'admin', load: () => import('./pages/users.js') },
   audit: { label: 'Audit log', icon: 'doc_text_search', minRole: 'admin', load: () => import('./pages/audit.js') },
   server: { label: 'Server', icon: 'gear_alt_fill', minRole: 'admin', load: () => import('./pages/server.js') },

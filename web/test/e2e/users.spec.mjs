@@ -36,3 +36,28 @@ test('server error on create user is shown as a toast with the server message', 
 
   await expect(page.getByRole('status').filter({ hasText: 'a user with this name already exists' })).toBeVisible();
 });
+
+test('page subtitle keeps normal letter spacing under the heading', async ({ page }) => {
+  await page.goto('/#/users');
+
+  await expect(page.getByText('Local sign-in accounts')).toHaveCSS('letter-spacing', 'normal');
+});
+
+test('the add form and the users list share the same left and right edges', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#/users');
+
+  const form = await page.locator('form.toolbar-form').boundingBox();
+  const list = await page.locator('.user-list').boundingBox();
+  expect(form.x).toBeCloseTo(list.x, 0);
+  expect(form.x + form.width).toBeCloseTo(list.x + list.width, 0);
+});
+
+test('admin sees no disable or delete button on their own row', async ({ page }) => {
+  await page.goto('/#/users');
+
+  const ownRow = page.getByRole('listitem').filter({ has: page.getByText('admin', { exact: true }) });
+  await expect(ownRow.getByRole('button', { name: 'Disable' })).toHaveCount(0);
+  await expect(ownRow.getByRole('button', { name: 'Delete' })).toHaveCount(0);
+  await expect(page.getByRole('listitem').filter({ hasText: 'ops' }).getByRole('button', { name: 'Delete' })).toHaveCount(1);
+});
