@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag to build and upload, for example v1.1.0
+        description: Existing release tag to build and upload, for example v0.0.1
         required: true
         type: string
 
@@ -66,6 +66,17 @@ jobs:
       matrix:
         goos: [linux, darwin, windows]
         goarch: [amd64, arm64]
+        # 32-bit targets are left out: a sign-in dependency does not compile for them.
+        include:
+          - { goos: linux, goarch: riscv64 }
+          - { goos: linux, goarch: ppc64le }
+          - { goos: linux, goarch: s390x }
+          - { goos: linux, goarch: loong64 }
+          - { goos: freebsd, goarch: amd64 }
+          - { goos: freebsd, goarch: arm64 }
+          - { goos: netbsd, goarch: amd64 }
+          - { goos: openbsd, goarch: amd64 }
+          - { goos: openbsd, goarch: arm64 }
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       TARGET_OS: ${{ matrix.goos }}

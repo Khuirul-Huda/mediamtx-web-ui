@@ -20,8 +20,8 @@ the steps below also let it check `mtx-ui` accounts.
 
 ## 1. Download
 
-No release is published yet. Until the first one, build `mtx-ui` with `sh scripts/install.sh` as above, then go on
-with step 2.
+The releases so far are pre-releases. If the releases page is empty, build `mtx-ui` with `sh scripts/install.sh`
+as above, then go on with step 2.
 
 Get the archive for your computer from the
 [releases page](https://github.com/Khuirul-Huda/mediamtx-web-ui/releases) and unpack it. Inside is a
@@ -37,7 +37,7 @@ sha256sum -c checksums.sha256 --ignore-missing
 With the GitHub CLI you can also check that the file was built by this repository's release workflow:
 
 ```sh
-gh attestation verify mtx-ui_v1.1.0_linux_amd64.tar.gz --repo Khuirul-Huda/mediamtx-web-ui
+gh attestation verify mtx-ui_v0.0.1_linux_amd64.tar.gz --repo Khuirul-Huda/mediamtx-web-ui
 ```
 :::
 

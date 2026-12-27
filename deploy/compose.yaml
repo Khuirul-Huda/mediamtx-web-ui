@@ -5,7 +5,7 @@ name: mtx-ui
 
 services:
   mtx-ui:
-    image: ghcr.io/khuirul-huda/mediamtx-web-ui:latest
+    image: ghcr.io/khuirul-huda/mediamtx-web-ui:0.0.1
     restart: unless-stopped
     # Share the host network, so MediaMTX on 127.0.0.1 is reached exactly as with a local install.
     network_mode: host

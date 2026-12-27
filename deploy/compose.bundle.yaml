@@ -24,7 +24,7 @@ services:
         ipv4_address: 172.30.0.10
 
   mtx-ui:
-    image: ghcr.io/khuirul-huda/mediamtx-web-ui:latest
+    image: ghcr.io/khuirul-huda/mediamtx-web-ui:0.0.1
     restart: unless-stopped
     depends_on:
       - mediamtx

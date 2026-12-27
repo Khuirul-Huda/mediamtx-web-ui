@@ -12,7 +12,7 @@ go build -o mtx-ui ./cmd/mtx-ui     # one binary with the web UI inside
 To build the release archive for one target:
 
 ```sh
-sh scripts/build-release.sh v1.1.0 linux amd64 ./out
+sh scripts/build-release.sh v0.0.1 linux amd64 ./out
 ```
 
 ## Test
@@ -61,4 +61,4 @@ Every push runs:
 - the docs build.
 
 Publishing a release or pre-release on GitHub runs the tests again, then builds and uploads the archives for
-Linux, macOS and Windows (amd64 and arm64).
+64-bit Linux, macOS, Windows, FreeBSD, NetBSD and OpenBSD (the list is in `.github/workflows/release.yml`).

@@ -22,7 +22,7 @@ name: mtx-ui
 
 services:
   mtx-ui:
-    image: ghcr.io/khuirul-huda/mediamtx-web-ui:latest
+    image: ghcr.io/khuirul-huda/mediamtx-web-ui:0.0.1
     restart: unless-stopped
     network_mode: host
     read_only: true
@@ -120,8 +120,8 @@ The bundle starts MediaMTX 1.22.1 next to mtx-ui on a private network. Only the 
 and RTSP on port 8554 are published.
 
 Download the two files from the repository into one folder:
-[`compose.bundle.yaml`](https://github.com/Khuirul-Huda/mediamtx-web-ui/blob/v1.1/deploy/compose.bundle.yaml) and
-[`mediamtx.yml`](https://github.com/Khuirul-Huda/mediamtx-web-ui/blob/v1.1/deploy/mediamtx.yml). The comments in
+[`compose.bundle.yaml`](https://github.com/Khuirul-Huda/mediamtx-web-ui/blob/main/deploy/compose.bundle.yaml) and
+[`mediamtx.yml`](https://github.com/Khuirul-Huda/mediamtx-web-ui/blob/main/deploy/mediamtx.yml). The comments in
 them say what each setting does.
 
 Start it, then open `https://<this machine>:8080`:

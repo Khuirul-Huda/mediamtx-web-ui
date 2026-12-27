@@ -42,7 +42,7 @@ can look different.
 - **TLS 1.3** with post-quantum key exchange (X25519MLKEM768)
 - **Secrets encrypted at rest** (AES-256-GCM), with key rotation
 - **Respects your `mediamtx.yml`**: changes only what you change, and keeps it across MediaMTX restarts
-- **One static binary** for Linux, macOS and Windows, amd64 and arm64, or a Docker image
+- **One static binary** for Linux, macOS, Windows and the BSDs (64-bit), or a Docker image
 
 ## Quick start: web UI only, without Docker
 
@@ -79,8 +79,7 @@ too, follow [Connect MediaMTX](docs/guide/connect-mediamtx.md).
 
 ## Full setup
 
-No release is published yet, so the download in step 1 and the Docker image below are not available until the
-first one. Until then, build from source as above.
+The releases so far are pre-releases. If the releases page is empty, build from source as above.
 
 1. Download `mtx-ui` from the [releases](https://github.com/Khuirul-Huda/mediamtx-web-ui/releases).
 2. Add a few lines to `mediamtx.yml` ([which ones](docs/guide/connect-mediamtx.md)).
@@ -95,11 +94,11 @@ first one. Until then, build from source as above.
 
 ### With Docker
 
-The image `ghcr.io/khuirul-huda/mediamtx-web-ui` is published with each release, for amd64 and arm64.
-Next to a MediaMTX on the same machine:
+The image `ghcr.io/khuirul-huda/mediamtx-web-ui` is published with each release, for amd64 and arm64. A
+pre-release does not move the `latest` tag, so the compose files name the version. Next to a MediaMTX on the same machine:
 
 ```sh
-curl -fsSLO https://raw.githubusercontent.com/Khuirul-Huda/mediamtx-web-ui/v1.1/deploy/compose.yaml
+curl -fsSLO https://raw.githubusercontent.com/Khuirul-Huda/mediamtx-web-ui/main/deploy/compose.yaml
 MTXUI_MTX_PASS='a-long-random-password' docker compose up -d
 docker compose logs mtx-ui   # the setup link
 ```

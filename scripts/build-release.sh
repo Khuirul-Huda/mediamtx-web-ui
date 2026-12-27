@@ -20,7 +20,7 @@ usage() {
 choose_formats() {
     case $1 in
         windows) ext=.exe archive_ext=.zip ;;
-        linux | darwin) ext= archive_ext=.tar.gz ;;
+        linux | darwin | freebsd | netbsd | openbsd) ext= archive_ext=.tar.gz ;;
         *) die "unsupported GOOS: $1" ;;
     esac
 }

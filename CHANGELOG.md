@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (not released yet)
+## 0.0.1 (pre-release)
 
 The first version after the single-file original. It fixes the bugs found in a review, adds tests for everything it
 touches, and splits the code into layers (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
@@ -39,7 +39,7 @@ security) is a VitePress site in [docs/](docs/guide/getting-started.md); the API
   [codec matrix](docs/guide/codecs.md) lists which encoders publish and play.
 - **License:** AGPL-3.0, changed from GPL-3.0.
 - **`scripts/install.sh`:** builds and installs the web UI from source for the current user, without Docker.
-- **Releases** for linux, darwin and windows on amd64 and arm64, with `checksums.sha256` and build-provenance
+- **Releases** for 64-bit linux, darwin, windows, freebsd, netbsd and openbsd, with `checksums.sha256` and build-provenance
   attestations. They are built from a release or pre-release.
 - **Tests against a real MediaMTX** in CI and before every release: OPAQUE setup and sign-in, stream publish and
   read through the auth callback, playback and the API client.
