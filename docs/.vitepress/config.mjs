@@ -52,6 +52,6 @@ export default defineConfig({
     socialLinks: [{ icon: 'github', link: REPO }],
     editLink: { pattern: `${REPO}/edit/main/docs/:path` },
     search: { provider: 'local' },
-    footer: { message: 'Released under the GPL-3.0 license.' },
+    footer: { message: 'Released under the AGPL-3.0 license.' },
   },
 });

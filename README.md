@@ -1,7 +1,7 @@
 # mtx-ui
 
 [![tests](https://github.com/Khuirul-Huda/mediamtx-web-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/Khuirul-Huda/mediamtx-web-ui/actions/workflows/ci.yml)
-[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
 > [!WARNING]
 > **Under development, but usable.** This project (formerly mediamtx-playlist) is still changing: screens, options
@@ -132,4 +132,4 @@ The original single-page playlist is still here: see [Classic playlist](docs/cla
 
 ## License
 
-[GPL-3.0](LICENSE). Not affiliated with the MediaMTX project.
+[AGPL-3.0](LICENSE). Not affiliated with the MediaMTX project.

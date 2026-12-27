@@ -31,7 +31,7 @@ ARG VERSION=dev
 LABEL org.opencontainers.image.title="mtx-ui" \
       org.opencontainers.image.description="A secure web UI for MediaMTX, in one binary." \
       org.opencontainers.image.source="https://github.com/Khuirul-Huda/mediamtx-web-ui" \
-      org.opencontainers.image.licenses="GPL-3.0-only" \
+      org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.version="${VERSION}"
 
 COPY --from=build /out/mtx-ui /mtx-ui
