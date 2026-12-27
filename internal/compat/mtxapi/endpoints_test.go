@@ -33,12 +33,9 @@ func TestGlobalConfigPatchChangesOnlyTheGivenField(t *testing.T) {
 	before := globalConfig(t, srv)
 
 	mustNoError(t, client.PatchGlobalConfig(ctx, json.RawMessage(`{"readTimeout":"11s"}`)))
-	srv.waitReady(t) // a global PATCH reloads MediaMTX; its API is briefly down
+	waitApplied(t, client.GlobalConfig, "readTimeout", "11s") // the reload also drops the API briefly
 
 	after := globalConfig(t, srv)
-	if after["readTimeout"] != "11s" {
-		t.Fatalf("readTimeout = %v, want 11s", after["readTimeout"])
-	}
 	assertSameExcept(t, before, after, "readTimeout")
 }
 
@@ -51,11 +48,9 @@ func TestPathDefaultsPatchChangesOnlyTheGivenField(t *testing.T) {
 	before := pathDefaults(t, srv)
 
 	mustNoError(t, client.PatchPathDefaults(ctx, json.RawMessage(`{"maxReaders":4}`)))
+	waitApplied(t, client.PathDefaults, "maxReaders", float64(4))
 
 	after := pathDefaults(t, srv)
-	if after["maxReaders"] != float64(4) {
-		t.Fatalf("maxReaders = %v, want 4", after["maxReaders"])
-	}
 	assertSameExcept(t, before, after, "maxReaders")
 }
 

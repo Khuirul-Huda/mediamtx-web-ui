@@ -65,7 +65,7 @@ func TestRealMonitoringStoresEveryChannelEventThroughCurlHooks(t *testing.T) {
 func writeMonitorConfig(t *testing.T, mediaAPI, rtsp string) string {
 	t.Helper()
 	config := fmt.Sprintf("logLevel: info\napi: yes\napiAddress: %s\nrtsp: yes\nrtspAddress: %s\nrtmp: no\nhls: no\n"+
-		"webrtc: no\nsrt: no\nplayback: no\nmetrics: no\npprof: no\n", mediaAPI, rtsp)
+		"webrtc: no\nsrt: no\nmoq: no\nplayback: no\nmetrics: no\npprof: no\n", mediaAPI, rtsp)
 	path := filepath.Join(t.TempDir(), "mediamtx.yml")
 	if err := os.WriteFile(path, []byte(config), 0o600); err != nil {
 		t.Fatalf("writing config: %v", err)

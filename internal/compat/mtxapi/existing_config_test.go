@@ -126,7 +126,7 @@ func TestGlobalPatchKeepsOtherFieldsAndRestartRestoresTheYAMLValue(t *testing.T)
 	before := globalConfig(t, srv)
 
 	mustNoError(t, client.PatchGlobalConfig(requestContext(t), json.RawMessage(`{"readTimeout":"11s"}`)))
-	srv.waitReady(t)
+	waitApplied(t, client.GlobalConfig, "readTimeout", "11s")
 	assertSameExcept(t, before, globalConfig(t, srv), "readTimeout")
 
 	srv.restart(t)
@@ -143,6 +143,7 @@ func TestPathDefaultsPatchKeepsOtherFieldsAndRestartRestoresTheYAMLValue(t *test
 	before := pathDefaults(t, srv)
 
 	mustNoError(t, client.PatchPathDefaults(requestContext(t), json.RawMessage(`{"maxReaders":9}`)))
+	waitApplied(t, client.PathDefaults, "maxReaders", float64(9))
 	assertSameExcept(t, before, pathDefaults(t, srv), "maxReaders")
 
 	srv.restart(t)

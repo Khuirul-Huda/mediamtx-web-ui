@@ -4,13 +4,14 @@ import (
 	"bytes"
 	"context"
 	"io"
-	"net"
 	"net/http"
 	"regexp"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/Khuirul-Huda/mediamtx-web-ui/internal/mtxtest"
 )
 
 // lockedBuffer is a buffer that concurrent loggers may write to.
@@ -34,12 +35,7 @@ func (b *lockedBuffer) String() string {
 // freeLoopbackAddr returns an address on 127.0.0.1 that was free a moment ago.
 func freeLoopbackAddr(t *testing.T) string {
 	t.Helper()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("finding a free port: %v", err)
-	}
-	defer ln.Close()
-	return ln.Addr().String()
+	return mtxtest.FreeTCPAddr(t)
 }
 
 func TestRunPrintsVersion(t *testing.T) {

@@ -74,6 +74,7 @@ rtmp: no
 hls: no
 webrtc: no
 srt: no
+moq: no
 playback: no
 metrics: no
 pprof: no

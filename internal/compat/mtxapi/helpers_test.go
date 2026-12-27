@@ -1,6 +1,7 @@
 package mtxapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"reflect"
@@ -33,6 +34,17 @@ func pathDefaults(t *testing.T, srv *server) map[string]any {
 	raw, err := srv.client().PathDefaults(requestContext(t))
 	mustNoError(t, err)
 	return decodeObject(t, raw)
+}
+
+// waitApplied waits until the running configuration that get reads shows want under key. MediaMTX
+// answers a config PATCH before it has applied it, so an immediate read can return the old value.
+func waitApplied(t *testing.T, get func(context.Context) (json.RawMessage, error), key string, want any) {
+	t.Helper()
+	waitFor(t, readyTimeout, func() bool {
+		raw, err := get(requestContext(t))
+		var fields map[string]any
+		return err == nil && json.Unmarshal(raw, &fields) == nil && fields[key] == want
+	}, "MediaMTX did not apply "+key)
 }
 
 // pathConfig returns the running configuration of one path as a map.
