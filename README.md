@@ -44,7 +44,43 @@ can look different.
 - **Respects your `mediamtx.yml`**: changes only what you change, and keeps it across MediaMTX restarts
 - **One static binary** for Linux, macOS and Windows, amd64 and arm64, or a Docker image
 
-## Quick start
+## Quick start: web UI only, without Docker
+
+For a MediaMTX you already run on the same machine (Linux or macOS). You need git and
+[Go](https://go.dev/dl/) 1.21 or newer.
+
+1. Build and install `mtx-ui` into `~/.local/bin`:
+
+   ```sh
+   git clone https://github.com/Khuirul-Huda/mediamtx-web-ui.git
+   cd mediamtx-web-ui
+   sh scripts/install.sh
+   ```
+
+2. Turn on these two settings in `mediamtx.yml`, then restart MediaMTX:
+
+   ```yaml
+   api: yes
+   playback: yes
+   ```
+
+3. Start it, open the setup link it prints, and create your admin account:
+
+   ```sh
+   ~/.local/bin/mtx-ui --data ~/mtx-ui-data
+   ```
+
+`mtx-ui` listens on this computer only. To open it from a phone or another PC, turn on
+[HTTPS](docs/guide/https.md).
+
+With MediaMTX's default settings, its accounts stay as they are: whoever can reach MediaMTX can still watch and
+publish there directly, and the `mtx-ui` sign-in protects only the web UI. To have MediaMTX check `mtx-ui` accounts
+too, follow [Connect MediaMTX](docs/guide/connect-mediamtx.md).
+
+## Full setup
+
+No release is published yet, so the download in step 1 and the Docker image below are not available until the
+first one. Until then, build from source as above.
 
 1. Download `mtx-ui` from the [releases](https://github.com/Khuirul-Huda/mediamtx-web-ui/releases).
 2. Add a few lines to `mediamtx.yml` ([which ones](docs/guide/connect-mediamtx.md)).

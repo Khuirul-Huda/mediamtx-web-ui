@@ -37,6 +37,7 @@ security) is a VitePress site in [docs/](docs/guide/getting-started.md); the API
   and for a bundle that runs MediaMTX too.
 - **MediaMTX versions:** v1.22 and v1.21 are supported, v1.20 partly; CI runs the real tests on each. A
   [codec matrix](docs/guide/codecs.md) lists which encoders publish and play.
+- **`scripts/install.sh`:** builds and installs the web UI from source for the current user, without Docker.
 - **Releases** for linux, darwin and windows on amd64 and arm64, with `checksums.sha256` and build-provenance
   attestations. They are built from a release or pre-release.
 - **Tests against a real MediaMTX** in CI and before every release: OPAQUE setup and sign-in, stream publish and

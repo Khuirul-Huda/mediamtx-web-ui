@@ -3,7 +3,25 @@
 This takes about five minutes. You need a running [MediaMTX](https://mediamtx.org) server. mtx-ui is tested
 with MediaMTX v1.22.1.
 
+::: tip Only want the web UI, without Docker?
+With MediaMTX on the same machine (Linux or macOS), three steps are enough. You need git and
+[Go](https://go.dev/dl/) 1.21 or newer.
+
+```sh
+git clone https://github.com/Khuirul-Huda/mediamtx-web-ui.git
+cd mediamtx-web-ui
+sh scripts/install.sh
+```
+
+Set `api: yes` and `playback: yes` in `mediamtx.yml`, restart MediaMTX, then run
+`~/.local/bin/mtx-ui --data ~/mtx-ui-data` and open the link it prints. MediaMTX keeps its own accounts this way;
+the steps below also let it check `mtx-ui` accounts.
+:::
+
 ## 1. Download
+
+No release is published yet. Until the first one, build `mtx-ui` with `sh scripts/install.sh` as above, then go on
+with step 2.
 
 Get the archive for your computer from the
 [releases page](https://github.com/Khuirul-Huda/mediamtx-web-ui/releases) and unpack it. Inside is a
