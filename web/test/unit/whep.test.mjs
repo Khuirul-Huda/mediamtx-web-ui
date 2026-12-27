@@ -153,3 +153,19 @@ test('stop while the offer is in flight deletes the session the server then crea
   assert.deepEqual(calls.filter((call) => call.init.method === 'DELETE').map((call) => call.url), ['/api/v1/live/cam/front/whep/late']);
   assert.deepEqual(states, ['connecting', 'stopped']);
 });
+
+test('a connection that fails stays failed: the round-trip readings stop with it', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const states = [];
+  const listeners = {};
+  const peer = { ...fakePeer([]), addEventListener: (name, handler) => { listeners[name] = handler; } };
+  const player = createWhepPlayer({ video: fakeVideo(), path: 'cam/front', fetchImpl: responding(201).fetchImpl, createPeer: () => peer, onState: (s) => states.push(s.status) });
+  await player.start();
+
+  peer.connectionState = 'failed';
+  listeners.connectionstatechange();
+  t.mock.timers.tick(5_000);
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(states.at(-1), 'failed');
+});

@@ -130,6 +130,8 @@ export function createWhepPlayer({ video, path, fetchImpl = fetch, createPeer = 
     });
     current.addEventListener('connectionstatechange', () => {
       if (current.connectionState === 'failed') {
+        // Otherwise the next round-trip reading would report the stream as live again.
+        stopStats();
         report(STATUS.FAILED, { message: 'the connection failed' });
       }
     });
