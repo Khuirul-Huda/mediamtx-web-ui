@@ -38,7 +38,7 @@ process list.
 ## Recording
 
 Turn on recording in MediaMTX as usual (`record: yes` for the paths you want), or tick **Record** when you add a
-channel on the **Paths** page. Recordings appear on the **Watch** page under **Recordings**.
+channel on the **Channels** page. To see recordings, open a camera from **Home** and choose **Recordings**.
 
 ::: info Why channels are stored in mtx-ui
 MediaMTX forgets paths that were added through its API when it restarts. mtx-ui keeps your channels in its own

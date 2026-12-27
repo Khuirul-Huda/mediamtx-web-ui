@@ -24,6 +24,7 @@ export default defineConfig({
           { text: 'Docker', link: '/guide/docker' },
           { text: 'Connect MediaMTX', link: '/guide/connect-mediamtx' },
           { text: 'Existing MediaMTX settings', link: '/guide/existing-config' },
+          { text: 'Kiosk', link: '/guide/kiosk' },
           { text: 'Codecs that work', link: '/guide/codecs' },
           { text: 'MediaMTX versions', link: '/guide/compatibility' },
           { text: 'Users and streaming passwords', link: '/guide/users' },

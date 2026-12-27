@@ -3,16 +3,41 @@
 [![tests](https://github.com/Khuirul-Huda/mediamtx-web-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/Khuirul-Huda/mediamtx-web-ui/actions/workflows/ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
-(formerly mediamtx-playlist, under heavy development & testing) A secure web UI for [MediaMTX](https://github.com/bluenviron/mediamtx). Watch live and recorded video, manage
-paths, users and clients. All of it ships as one small binary. Works with MediaMTX v1.21 and v1.22
+> [!WARNING]
+> **Under development, but usable.** This project (formerly mediamtx-playlist) is still changing: screens, options
+> and behaviour can differ between versions. Try it on your own setup before you rely on it, and back up its data
+> folder before you upgrade.
+
+A secure web UI for [MediaMTX](https://github.com/bluenviron/mediamtx). Watch live and recorded video, manage
+channels, users and clients. All of it ships as one small binary. Works with MediaMTX v1.21 and v1.22
 ([details](docs/guide/compatibility.md)).
 
-![The Watch page playing a live stream](docs/public/screenshot.png)
+![The home screen with a live camera and a picture of every channel](docs/public/screenshot.png)
+
+## Screenshots
+
+The pictures show the current source code with generated test video and made-up camera names. A published release
+can look different.
+
+| Live view | Recordings and clip export |
+|---|---|
+| ![One camera live, with its controls, viewers and events](docs/public/screenshots/studio.jpg) | ![The recordings timeline with a clip marked](docs/public/screenshots/recordings.jpg) |
+| **Kiosk wall** | **Channels** |
+| ![Six cameras filling the window](docs/public/screenshots/kiosk.jpg) | ![A card for every channel](docs/public/screenshots/channels.jpg) |
+
+![The home screen in the dark theme](docs/public/screenshots/home-dark.jpg)
+
+<p>
+  <img src="docs/public/screenshots/phone-home.jpg" width="240" alt="Home screen on a phone">
+  <img src="docs/public/screenshots/phone-studio.jpg" width="240" alt="A camera on a phone">
+  <img src="docs/public/screenshots/phone-kiosk.jpg" width="240" alt="Kiosk wall on a phone">
+</p>
 
 ## Features
 
-- **Live video** over WebRTC, and **recordings** on a day timeline
-- **Paths, clients, storage, users, audit log** and **MediaMTX settings** in one place
+- **Live video** over WebRTC, and **recordings** on a day timeline with clip export
+- **[Kiosk wall](docs/guide/kiosk.md)** of up to nine cameras, kept in the address so a reload shows the same wall
+- **Channels, clients, storage, users, audit log** and **MediaMTX settings** in one place
 - **Your password never leaves the browser** (OPAQUE sign-in)
 - **TLS 1.3** with post-quantum key exchange (X25519MLKEM768)
 - **Secrets encrypted at rest** (AES-256-GCM), with key rotation
@@ -49,6 +74,7 @@ See [Docker](docs/guide/docker.md) for a bundle that runs MediaMTX too.
 
 [Getting started](docs/guide/getting-started.md) ·
 [Docker](docs/guide/docker.md) ·
+[Kiosk](docs/guide/kiosk.md) ·
 [Existing MediaMTX settings](docs/guide/existing-config.md) ·
 [MediaMTX versions](docs/guide/compatibility.md) ·
 [Options](docs/guide/options.md) ·

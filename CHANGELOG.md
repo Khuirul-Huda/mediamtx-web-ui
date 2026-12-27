@@ -10,9 +10,10 @@ touches, and splits the code into layers (see [docs/ARCHITECTURE.md](docs/ARCHIT
 A single Go binary that serves a full web UI for MediaMTX and the JSON API behind it. The guide (setup, options,
 security) is a VitePress site in [docs/](docs/guide/getting-started.md); the API is in [docs/API.md](docs/API.md).
 
-- **Pages:** Watch (live over WHEP and recordings on a day timeline), Paths with managed channels, Clients,
-  Storage, Users, Audit log, Activity, Notifications, Server settings and Account. They work on phones and
-  desktops.
+- **Pages:** Home with a live picture of each camera, a studio per camera (live over WHEP, recordings on a day
+  timeline, clip export), Channels, Clients, Storage, Users, Audit log, Activity, Notifications, Server settings
+  and Account. They work on phones and desktops, in light and dark.
+- **[Kiosk](docs/guide/kiosk.md):** a full-window wall of 1, 4, 6 or 9 live cameras, kept in the address.
 - **Sign-in with OPAQUE (RFC 9807):** the password never leaves the browser. Argon2id runs in a WebAssembly worker.
   Admins invite users with one-time links, and `mtx-ui users reset` recovers a lost admin.
 - **Transport:** TLS 1.3 only, with the hybrid post-quantum key exchange X25519MLKEM768 preferred. You can give

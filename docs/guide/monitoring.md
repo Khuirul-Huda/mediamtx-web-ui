@@ -6,7 +6,7 @@ starts and stops watching, and when a recording segment is written. Each event a
 
 ## Turn it on
 
-1. Go to **Paths**, press **Edit** on a channel that mtx-ui manages (one with a source or a record).
+1. Go to **Channels**, press **Edit** on a channel that mtx-ui manages (one with a source or a record).
 2. Switch on **Monitoring**. Press **Open activity** to see the events.
 
 You need the operator role. Turning monitoring off takes the same switch.
