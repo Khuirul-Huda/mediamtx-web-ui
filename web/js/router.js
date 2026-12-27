@@ -8,16 +8,20 @@ const SETUP_HASH = '#/setup';
 const LOGIN_HASH = '#/login';
 const HOME_HASH = '#/watch';
 const HASH_PREFIX = /^#?\/?/;
-// Loaded with the first media page instead of in index.html, so sign-in renders sooner.
+// Loaded with the first page that needs them instead of in index.html, so sign-in renders sooner.
 const MEDIA_STYLESHEET = '/css/media.css';
+const WATCH_STYLESHEET = '/css/watch.css';
+const KIOSK_STYLESHEET = '/css/kiosk.css';
 
 // minRole: the lowest role that may open the page. tab: shown in the phone tab bar.
-// styles: a stylesheet the page needs. public: reachable while signed out. Routes without a label are not in the navigation.
+// styles: the stylesheets the page needs. public: reachable while signed out. bare: shown without the
+// navigation. Routes without a label are not in the navigation.
 export const ROUTES = Object.freeze({
-  watch: { label: 'Watch', icon: 'play_rectangle_fill', minRole: 'viewer', tab: true, styles: MEDIA_STYLESHEET, load: () => import('./pages/watch.js') },
-  paths: { label: 'Paths', icon: 'square_stack_3d_up_fill', minRole: 'viewer', tab: true, styles: MEDIA_STYLESHEET, load: () => import('./pages/paths.js') },
-  clients: { label: 'Clients', icon: 'person_2_fill', minRole: 'operator', tab: true, styles: MEDIA_STYLESHEET, load: () => import('./pages/clients.js') },
-  storage: { label: 'Storage', icon: 'archivebox_fill', minRole: 'operator', styles: MEDIA_STYLESHEET, load: () => import('./pages/storage.js') },
+  watch: { label: 'Home', icon: 'house_fill', minRole: 'viewer', tab: true, styles: [MEDIA_STYLESHEET, WATCH_STYLESHEET], load: () => import('./pages/watch.js') },
+  paths: { label: 'Channels', icon: 'videocam_fill', minRole: 'viewer', tab: true, styles: [MEDIA_STYLESHEET], load: () => import('./pages/paths.js') },
+  kiosk: { label: 'Kiosk', icon: 'rectangle_grid_2x2_fill', minRole: 'viewer', tab: true, bare: true, styles: [KIOSK_STYLESHEET], load: () => import('./pages/kiosk.js') },
+  clients: { label: 'Clients', icon: 'person_2_fill', minRole: 'operator', tab: true, styles: [MEDIA_STYLESHEET], load: () => import('./pages/clients.js') },
+  storage: { label: 'Storage', icon: 'archivebox_fill', minRole: 'operator', styles: [MEDIA_STYLESHEET], load: () => import('./pages/storage.js') },
   users: { label: 'Users', icon: 'person_crop_circle_fill', minRole: 'admin', load: () => import('./pages/users.js') },
   audit: { label: 'Audit log', icon: 'doc_text_search', minRole: 'admin', load: () => import('./pages/audit.js') },
   notifications: { label: 'Notifications', icon: 'bell_fill', minRole: 'admin', load: () => import('./pages/notifications.js') },
@@ -74,7 +78,8 @@ export function resolveRoute(route, auth) {
 /** Loads the page module and its stylesheet for a route name and returns its render function. */
 export async function loadPage(name) {
   const entry = ROUTES[name];
-  const [module] = await Promise.all([entry.load(), entry.styles && ensureStylesheet(entry.styles)]);
+  const styles = (entry.styles ?? []).map((href) => ensureStylesheet(href));
+  const [module] = await Promise.all([entry.load(), ...styles]);
   return module.render;
 }
 

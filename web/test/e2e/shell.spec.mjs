@@ -16,7 +16,7 @@ test('admin sees every section in the desktop rail', async ({ page }) => {
   await page.goto('/#/watch');
 
   const rail = page.getByRole('navigation', { name: 'Sections', exact: true });
-  for (const label of ['Watch', 'Paths', 'Clients', 'Storage', ...ADMIN_ONLY, 'Account']) {
+  for (const label of ['Home', 'Channels', 'Kiosk', 'Clients', 'Storage', ...ADMIN_ONLY, 'Account']) {
     await expect(rail.getByRole('link', { name: label })).toBeVisible();
   }
 });
@@ -48,7 +48,7 @@ test('viewer sees no admin or operator section in the rail', async ({ page, requ
   for (const label of ['Clients', ...ADMIN_ONLY]) {
     await expect(rail.getByRole('link', { name: label })).toHaveCount(0);
   }
-  await expect(rail.getByRole('link', { name: 'Watch' })).toBeVisible();
+  await expect(rail.getByRole('link', { name: 'Home' })).toBeVisible();
 });
 
 test('viewer opening the users page is sent to watch', async ({ page, request }) => {
@@ -79,7 +79,7 @@ test('phone viewport shows the bottom tab bar and hides the rail', async ({ page
 
   const tabs = page.getByRole('navigation', { name: 'Main sections' });
   await expect(tabs).toBeVisible();
-  for (const label of ['Watch', 'Paths', 'Clients', 'Account']) {
+  for (const label of ['Home', 'Channels', 'Kiosk', 'Clients', 'Account']) {
     await expect(tabs.getByRole('link', { name: label })).toBeVisible();
   }
   await expect(page.getByRole('navigation', { name: 'Sections', exact: true })).toBeHidden();

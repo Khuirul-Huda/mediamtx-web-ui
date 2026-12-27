@@ -33,7 +33,7 @@ test('an admin adds an extra MediaMTX setting to a channel and sees it on the ne
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toHaveCount(0);
 
-  const row = page.getByRole('row').filter({ hasText: 'cam/garage2' });
+  const row = page.getByRole('listitem').filter({ hasText: 'cam/garage2' });
   await row.getByRole('button', { name: 'Edit' }).click();
   await expect(page.getByLabel('Setting name')).toHaveValue('maxReaders');
   await expect(page.getByLabel('Setting value')).toHaveValue('4');

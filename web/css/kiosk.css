@@ -1,0 +1,50 @@
+/* The kiosk wall: tiles fill the window, controls float above them and hide when idle. */
+
+.kiosk { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: #000000; color: #FFFFFF; overflow: hidden; }
+.wall { list-style: none; margin: 0; padding: 4px; flex: 1; min-height: 0; display: grid; gap: 4px;
+  grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); }
+.wall[data-grid='4'] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.wall[data-grid='9'] { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+/* Six: one large picture with five around it */
+.wall[data-grid='6'] { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+.wall[data-grid='6'] .tile:first-child { grid-column: span 2; grid-row: span 2; }
+.tile { position: relative; min-width: 0; min-height: 0; }
+.tile-button { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 12px; overflow: hidden;
+  background: #141113; color: inherit; font: inherit; cursor: pointer; }
+.tile .preview-video { object-fit: contain; }
+.tile-status { position: absolute; left: 0; right: 0; bottom: 34%; font-size: 14px; color: #CFC9CC; text-align: center; padding: 0 8px; }
+.tile-label { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); display: flex; align-items: center; gap: 8px;
+  padding: 5px 12px; border-radius: 999px; background: rgba(20, 16, 18, 0.62); font-size: 14px; font-weight: 500; }
+.tile-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.no-names .tile-name { display: none; }
+.no-names .tile-label:has(.rec-dot[hidden]) { display: none; }
+.kiosk-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #CFC9CC; }
+.kiosk-clock { position: absolute; right: 16px; top: 14px; padding: 4px 12px; border-radius: 999px; background: rgba(20, 16, 18, 0.62);
+  font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
+.kiosk-bar { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 10; width: max-content;
+  max-width: calc(100% - 24px); box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+  gap: 8px; padding: 10px; border-radius: 30px; background: rgba(18, 16, 18, 0.92); border: 1px solid #2E292B;
+  transition: opacity 0.25s, visibility 0.25s; }
+.kiosk.idle .kiosk-bar { opacity: 0; visibility: hidden; }
+.kiosk.idle { cursor: none; }
+.kiosk.idle .tile-button { cursor: none; }
+.kiosk-bar .chiprow { flex-wrap: nowrap; }
+.kiosk-bar .chip { min-width: var(--touch); background: #262225; color: #FFFFFF; }
+.kiosk-bar .chip[aria-pressed='true'] { background: var(--red); }
+.kiosk-select { min-height: var(--touch); padding: 0 14px; border: 0; border-radius: 999px; background: #262225; color: #FFFFFF; font: inherit; font-size: 15px; }
+.kiosk-page { font-size: 14px; color: #CFC9CC; padding: 0 6px; }
+.kiosk-page:empty { display: none; }
+.picker-list { list-style: none; margin: 0 0 16px; padding: 0; max-height: 50vh; overflow-y: auto; }
+.picker-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding: 4px 0; }
+.check { display: inline-flex; align-items: center; gap: 10px; min-height: var(--touch); min-width: 0; overflow-wrap: anywhere; }
+.check input { width: 22px; height: 22px; margin: 0; flex: none; }
+.picker .row-end { flex-wrap: wrap; }
+
+/* Upright phones: fewer columns so the pictures stay readable */
+@media (max-width: 599px) and (orientation: portrait) {
+  .wall[data-grid='4'] { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  .wall[data-grid='6'], .wall[data-grid='9'] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
+  .wall[data-grid='6'] .tile:first-child { grid-column: span 2; grid-row: auto; }
+  .wall[data-grid='6'] .tile:nth-child(6) { grid-column: span 2; }
+  .kiosk-bar .btn span { display: none; }
+}

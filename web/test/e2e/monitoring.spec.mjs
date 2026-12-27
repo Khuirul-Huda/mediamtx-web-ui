@@ -21,7 +21,7 @@ test('activity page lists the events of one path, newest first', async ({ page }
 test('a refused channel monitoring switch shows the conflict under it', async ({ page }) => {
   await page.goto('/#/paths');
 
-  await page.getByRole('row', { name: /cam\/garage/ }).getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('listitem').filter({ hasText: /cam\/garage/ }).getByRole('button', { name: 'Edit' }).click();
   const monitoring = page.getByRole('switch', { name: /Monitoring/ });
   await monitoring.click();
 
@@ -32,7 +32,7 @@ test('a refused channel monitoring switch shows the conflict under it', async ({
 test('a channel monitoring switch that cannot reach mtx-ui shows the reason', async ({ page }) => {
   await page.goto('/#/paths');
 
-  await page.getByRole('row', { name: /cam\/front/ }).getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('listitem').filter({ hasText: /cam\/front/ }).getByRole('button', { name: 'Edit' }).click();
   await page.getByRole('switch', { name: /Monitoring/ }).click();
 
   await expect(page.getByRole('alert').filter({ hasText: UNREACHABLE })).toBeVisible();

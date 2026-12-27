@@ -7,6 +7,7 @@ import { formatClock, formatDayTitle, todayDay } from '../../lib/clock.js';
 import { createTimeline } from './timelineView.js';
 import { drawSpansList, spansListElement } from './spansList.js';
 import { buildDayBar, buildZoomBar } from './dayBar.js';
+import { createClipBar } from './clipBar.js';
 
 const DEFAULT_ZOOM_HOURS = 24;
 const MS_PER_SECOND = 1000;
@@ -47,6 +48,15 @@ function playheadTime(model) {
   return model.playingOriginMs + model.videoSeconds * MS_PER_SECOND;
 }
 
+/** The moment the player is at now: read from the video, so a pause or a seek is counted. */
+function currentMoment(ctx) {
+  const { model, video } = ctx;
+  if (model.playingOriginMs === null) {
+    return model.selectedMs;
+  }
+  return model.playingOriginMs + Math.round(video.currentTime * MS_PER_SECOND);
+}
+
 function drawTimeline(ctx) {
   const { model, view } = ctx;
   view.timelineHost.hidden = model.spans.length === 0;
@@ -68,6 +78,7 @@ function drawPage(ctx) {
   const { model, view } = ctx;
   view.zoomBar.update(model.zoomHours);
   view.emptyHost.hidden = !model.loaded || model.spans.length > 0;
+  ctx.view.clipBar.hidden = model.spans.length === 0;
   drawTimeline(ctx);
   drawList(ctx);
 }
@@ -153,6 +164,7 @@ function buildView(ctx) {
     listHost: h('div', { class: 'span-host' }, list),
     status: h('p', { class: 'rec-status', role: 'status', 'aria-live': 'polite' }),
     emptyHost: h('div', { class: 'empty-host', hidden: true }, emptyState(ctx)),
+    clipBar: createClipBar({ path: ctx.path, now: () => currentMoment(ctx), spans: () => ctx.model.spans }),
     zoomBar: buildZoomBar({ onPick: (hours) => { ctx.model.zoomHours = hours; drawPage(ctx); } }),
   };
 }
@@ -171,7 +183,8 @@ export function mountRecordings({ video, path, day, host, go, toast, api }) {
   ctx.view = buildView(ctx);
   clear(host);
   host.append(buildDayBar({ day, go }), ctx.view.zoomBar.element, ctx.view.status,
-    ctx.view.timelineHost, ctx.view.emptyHost, ctx.view.listHost);
+    ctx.view.timelineHost, ctx.view.clipBar, ctx.view.emptyHost, ctx.view.listHost);
+  ctx.view.clipBar.hidden = true;
   const onPlay = () => followPlayhead(ctx);
   video.addEventListener('play', onPlay);
   loadSpans(ctx);

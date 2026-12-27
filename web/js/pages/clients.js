@@ -1,18 +1,16 @@
 // Clients page (operators): who is connected to which path, refreshed every few seconds while
 // the page is visible. Operators can disconnect a client after a confirmation.
-import { h, clear, confirmDialog } from '../lib/dom.js';
+import { h, clear } from '../lib/dom.js';
 import { pageHeader } from '../shell.js';
 import { formatBytes } from '../lib/format.js';
 import { ALL_KINDS, filterClients, kindsOf } from './clients/clientFilter.js';
+import { confirmKick } from './clients/kick.js';
 
 const REFRESH_MS = 5000;
 const ALL_LABEL = 'All';
 const SEARCH_LABEL = 'Search by address or path';
 const EMPTY_TEXT = 'No clients match.';
 const KICK_LABEL = 'Disconnect';
-const KICK_TITLE = (addr) => `Disconnect ${addr}?`;
-const KICK_MESSAGE = 'The client stops now. It can connect again unless its access is removed.';
-const KICK_CONFIRM = 'Disconnect client';
 const COLUMNS = ['Client', 'Protocol', 'Path', 'Traffic in', 'Traffic out', 'State', ''];
 
 function kindChip(kind, label, view) {
@@ -32,25 +30,8 @@ function clientRow(client, view) {
     h('td', {}, formatBytes(client.inboundBytes)),
     h('td', {}, formatBytes(client.outboundBytes)),
     h('td', {}, client.state || '—'),
-    h('td', {}, h('button', { type: 'button', class: 'btn btn-danger', onClick: () => confirmKick(view, client) }, KICK_LABEL)));
-}
-
-function confirmKick(view, client) {
-  confirmDialog({
-    title: KICK_TITLE(client.remoteAddr),
-    message: KICK_MESSAGE,
-    confirmLabel: KICK_CONFIRM,
-    onConfirm: () => kick(view, client),
-  });
-}
-
-async function kick(view, client) {
-  try {
-    await view.context.api.post(`/clients/${client.kind}/${client.id}/kick`);
-    await load(view);
-  } catch (err) {
-    view.context.toast(err.message, 'error');
-  }
+    h('td', {}, h('button', { type: 'button', class: 'btn btn-danger', onClick: () => confirmKick({
+      api: view.context.api, toast: view.context.toast, client, onDone: () => load(view) }) }, KICK_LABEL)));
 }
 
 function drawAll(view) {

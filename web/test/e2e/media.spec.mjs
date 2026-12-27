@@ -127,7 +127,7 @@ test('operator adds a channel and sees it in the paths list', async ({ page }) =
   await sheet.getByLabel('Path').fill('cam/attic');
   await sheet.getByRole('button', { name: 'Save' }).click();
 
-  await expect(page.getByRole('table')).toContainText('Attic');
+  await expect(page.getByRole('list', { name: 'Channels' })).toContainText('Attic');
 });
 
 test('server error on add channel is shown verbatim in a toast', async ({ page }) => {
@@ -143,7 +143,7 @@ test('server error on add channel is shown verbatim in a toast', async ({ page }
 
 test('editing only the name sends a PATCH without the source', async ({ page }) => {
   await page.goto('/#/paths');
-  const row = page.getByRole('row').filter({ hasText: 'Front door' });
+  const row = page.getByRole('listitem').filter({ hasText: 'Front door' });
   await row.getByRole('button', { name: 'Edit' }).click();
   const sheet = page.getByRole('dialog');
   await sheet.getByLabel('Name').fill('Front porch');
@@ -159,7 +159,7 @@ test('editing only the name sends a PATCH without the source', async ({ page }) 
 test('the masked source is shown as saved in the paths list', async ({ page }) => {
   await page.goto('/#/paths');
 
-  await expect(page.getByRole('table')).toContainText('rtsp://admin:********@192.168.1.20/front');
+  await expect(page.getByRole('list', { name: 'Channels' })).toContainText('rtsp://admin:********@192.168.1.20/front');
 });
 
 test('operator disconnects a client after confirming and the row goes', async ({ page }) => {
@@ -191,7 +191,7 @@ test('a viewer sees the paths list without any edit controls', async ({ page, re
   await resetFake(request, { auth: 'signed-in', overrides: { role: 'viewer', name: 'lobby-tv' } });
   await page.goto('/#/paths');
 
-  await expect(page.getByRole('table')).toContainText('Front door');
+  await expect(page.getByRole('list', { name: 'Channels' })).toContainText('Front door');
   await expect(page.getByRole('button', { name: 'Add channel' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0);
